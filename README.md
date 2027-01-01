@@ -2,6 +2,8 @@
 
 A 3D cyclo-cross racing game, seen from behind the rider. Race a full field round muddy fields, cobbled climbs, deep sand and a floodlit village, and decide at every obstacle whether to ride it or jump off and run.
 
+**Play:** https://s00perc00per73.github.io/CycloCross/
+
 ![Dropping into The Pit](screenshots/the-pit.jpg)
 
 ## Courses
