@@ -107,10 +107,12 @@ export function loadCourse(J,SF,cond=J.defaultCondition||'damp'){
  C.pitAt=(s,d)=>{const w=wrap(s);return C.pits.some(([a,b])=>w>a&&w<b)&&d>half(s)-1.7};
  C.box=(P,k)=>P[0]+18+(k%5)*10;C.pitZone=(s,m=0)=>{const w=wrap(s);return C.pits.some(([a,b])=>w>a-m&&w<b+m)};
  // how far the tape gives when you lean on it, in metres. Walls, houses, barriers and bridges don't
+ // flights of steps going up: where the first step is, and where they end
+ const stairs=SEC.filter((q,i)=>q.surface==='steps'&&q.grade>0&&SEC[(i+nS-1)%nS].surface!=='steps').map(q=>{let e=q.e;for(const r of SEC)if(r.surface==='steps'&&Math.abs(r.s-e)<1e-6)e=r.e;return{s:q.s+((q.features||[]).find(f=>f.type==='stairs')?.at||0),e}});
  const slack=s=>mix(s,q=>q.houses||q.wall||q.castle||(q.pave||0)>.5||q.surface==='boards'||q.surface==='steps'||(q.features||[]).some(f=>/bridge|tunnel|stairs/.test(f.type))?0:.32,3);
  return Object.assign(C,{slack,deep,sink,dune:s=>mix(s,q=>q.dune||0,8),heath:s=>mix(s,q=>q.heath||0,8),marks,markAt,stamp,clearMarks,gives,deck,pave:s=>mix(s,q=>q.pave||0,3),trees:s=>mix(s,q=>q.trees||0,6),leaves:s=>mix(s,q=>q.leaves||0,6),gritty:s=>mix(s,q=>q.surface==='gravel'?1:0,3),light:s=>mix(s,q=>q.light??1,8),
   // running up stairs costs far less than running up a slope that steep
-  runG:s=>at(s).g*(SEC[secAt(s)].surface==='steps'?.35:1),soft,rutsAt,rutD,bestRut,rutDepth,rutWild:()=>RW[C.cond][1],bankAt,stone,road,sand,camber,slick,bog,line,firm,mudAt,lift,gripAt,roll,half,runAt:s=>mix(s,q=>q.S.run,5),crowd:s=>mix(s,q=>q.crowd??.12)})}
+  stairs,runG:s=>at(s).g*(SEC[secAt(s)].surface==='steps'?.35:1),soft,rutsAt,rutD,bestRut,rutDepth,rutWild:()=>RW[C.cond][1],bankAt,stone,road,sand,camber,slick,bog,line,firm,mudAt,lift,gripAt,roll,half,runAt:s=>mix(s,q=>q.S.run,5),crowd:s=>mix(s,q=>q.crowd??.12)})}
 const WHEEL=.345;
 /* ---------- one rider, one small time step ---------- */
 // what bike parts or rider training could change later
@@ -202,13 +204,14 @@ export function step(C,o,inp,dt){
   const spd=o.slip>0?5.5+o.v:o.v;o.whl+=spd/WHEEL*dt;o.rwhl=(o.rwhl||0)+spd/WHEEL*dt*(1-Math.min(1,(o.skid||0)*1.6));o.ph+=(pw>.05||sp?Math.max(3.2,Math.min(at_?12:9.5,o.v*1.75*(1-.18*(o.seat||0))*(1+.22*o.surge)+(o.slip?3:0))):0)*dt;o.run+=dt
  }else{
   // on foot the trigger sets the pace, from a walk to a full run. Let go and momentum carries you a step or two, then you stop
-  const go=o.fin?.55:inp.brake>.1?0:inp.pedal,fast=inp.sprint&&o.B>1&&o.E>1&&go>0,max=(fast?4.3:3.25*go)*(1-1.55*C.runG(o.s))*runAt(o.s)*tired*bon*o.str;
-  if(go>0)o.v+=(max-o.v)*Math.min(1,dt*(o.tr>0?.8:3.2));else o.v=Math.max(0,o.v-dt*(o.v*(inp.brake>.1?4:o.tr>0?.7:1.7)+.5));
+  const go=o.fin?.55:inp.brake>.1?0:inp.pedal,fast=inp.sprint&&o.B>1&&o.E>1&&go>0,spring=o.t<(o.spring||0)&&go>0?1.5:1,max=spring*(fast?4.3:3.25*go)*(1-1.55*C.runG(o.s))*runAt(o.s)*tired*bon*o.str;
+  if(go>0)o.v+=(max-o.v)*Math.min(1,dt*(spring>1&&o.v>max?.7:o.tr>0?.8:3.2));else o.v=Math.max(0,o.v-dt*(o.v*(inp.brake>.1?4:o.tr>0?.7:1.7)+.5));
   o.E=clamp(o.E+ek*dt*(go>0?-(fast?1.5:.74*go):.35),0,100);o.B=clamp(o.B+dt*(fast?-10:go>0?1:5),0,100);o.run+=dt*runRate(o.v);o.whl+=dt*o.v*.6}
  if(o.air>0){o.air+=o.vz*dt;o.vz-=gv*dt;if(o.air<=0){o.air=0;o.vz=0;o.land=1;if(o.on)knock(o,.05)}}
  // rattling over stones or rough ground at speed
  if(o.on&&!air&&o.v>6){o.kt=(o.kt||0)+dt*(cob(o.s,o.d)>.5?2:C.soft(o.s)>.7?.5:.25)*(o.v-6)*.25;if(o.kt>1){o.kt=0;knock(o,.008)}}
  {const w=C.wrap(o.s),n=w+o.v*dt;for(const q of C.planks)if(w+.5<q&&n+.5>=q){if(o.on&&o.air<.24&&o.v>3.4&&o.t>=(o.safe||0)){knock(o,.25);crash(o,'over',o.d>0?1:-1)}else if(o.on&&o.air<.24){o.on=false;o.tr=1.25;o.v=.5;o.air=0;o.vz=0;o.note='Clipped the plank!'}else if(!o.on)o.v*=.82}}
+ stairs(C,o);
  // a ditch: hop it, or lose speed and risk the tyre. A bump throws you into the air
  if(C.ditches.length){const w=C.wrap(o.s);for(const q of C.ditches)if(w<q.s&&w+o.v*dt>=q.s&&o.air<.12){if(q.bump){if(o.on&&o.v>5){o.vz=Math.min(2.4,.28*o.v);o.air=.001}}else{o.v*=o.on?.74:.9;o.land=1;if(o.on)knock(o,.04)}}}
  // a dirty bike is heavier and rolls slower; ride through the pit lane on the left for a clean one
@@ -254,6 +257,16 @@ function leave(C,o){if(o.air>0||o.s<C.start-20)return;const m=C.marks.MR;if(!(o.
  // where someone went down: a churned patch
  if(o.down>0)o.fell=1;else if(o.fell){o.fell=0;for(let i=0;i<7;i++)C.stamp(o.s-.5+i*.17,o.d+.3*Math.sin(i*2.4+o.k*3+o.t),.2,.17,1,.6*g)}
  if(o.dab===1&&!o.dabM){C.stamp(o.s+.2,o.d+Math.sign(o.bal)*.3,.2,.1,1,g);o.dabM=1}else if(!o.dab)o.dabM=0}
+// steps going up. Nobody rides up them: get off in time or go down. Jump off just before the first step and your speed carries you up
+// late..soon = seconds before the first step. Later than that you trip, earlier you have to run to it
+export const STAIRS={late:.14,soon:.75};
+export const stairsAhead=(C,s)=>{const w=C.wrap(s);let b=null;for(const q of C.stairs){let x=q.s-w;if(x<-1)x+=C.LEN;if(!b||x<b.x)b={x,q}}return b};
+function stairs(C,o){if(!C.stairs.length||o.fin)return;const w=C.wrap(o.s);if(o.on!==o.wasOn){if(!o.on){const h=stairsAhead(C,o.s);o.offV=o.v;o.offL=h.x>0?h.x/Math.max(o.v,.5):9;if(o.offL<=STAIRS.soon&&o.offL>=STAIRS.late&&o.v>2.4)o.spring=o.t+3.2}o.wasOn=o.on}
+ for(const q of C.stairs){if(w<q.s&&w+Math.max(o.v,.1)*STEP_DT>=q.s){const el=o.offL??9;if(o.down>0||o.t<(o.stT||0))continue;o.stT=o.t+1;
+   if(o.on||el<STAIRS.late&&o.v>2){const fast=o.v>1.6;o.on=true;if(!(fast&&crash(o,'over',o.d>0?1:-1))){o.on=false;o.tr=.9;o.v=Math.min(o.v,.8);o.air=0;o.vz=0}o.wasOn=false;o.offL=9}
+   else if(el<=STAIRS.soon&&o.offV>2.3){o.spring=o.t+2.2;o.step1=1;if(!o.k){o.save=2;o.bells=(o.bells||0)+2}o.B=Math.min(100,o.B+15)}}
+  else if(o.on&&w>q.s&&w<q.e-.6&&!(o.down>0)){o.on=false;o.wasOn=false;o.tr=.4;o.v=Math.min(o.v,1.5)}}}
+const STEP_DT=1/60;
 // seconds to jump off, and to jump back on
 export const OFF_T=.62,ON_T=.72;
 // how close you are to going down, 0 to 1, and which side (+1 left)
@@ -278,11 +291,13 @@ export function ai(C,o,riders,FIN){const{slick,bog,line,stone:cob,gripAt,LEN}=C,
  // ride or run? Look at the next ten metres, ten times a second
  if(!(o.t<A.look)){A.look=o.t+.1;A.near=Math.min(gain(o.s+.6),gain(o.s+2.2),gain(o.s+4));A.far=Math.min(A.near,gain(o.s+6),gain(o.s+8.5))}
  const steep=o.on&&A.near<0&&o.v<runSpeed(C,o)+(A.run?1:.35),pl=C.planks.find(q=>q-w>-9&&q-w<4.5);
- if(o.on&&C.SEC[C.secAt(o.s+1+o.v*.6)].surface==='steps'){swap(o)}
+ const st=stairsAhead(C,o.s),sx=st?st.x:99;
+ // steps: most rivals time the jump well, some get off early
+ if(o.on&&sx>0&&sx<1+o.v*1.6){const u=Math.sin((A.seed||0)*3.1+o.k*17.7+Math.floor(o.s/LEN)*5.3)*43758.5453,r=u-Math.floor(u);if(sx<Math.max(.5,o.v*(r<.25?1.1:.3+.4*r)))swap(o)}
  else if(pl!==undefined&&!A.hop){if(o.on&&pl-w>0)swap(o)}
  else if(C.ditches.length&&o.on&&C.ditches.some(q=>!q.bump&&q.s-w>.2&&q.s-w<.8+o.v*.26))hop=true;
  else if(A.hop&&C.planks.some(q=>q-w>.2&&q-w<.5+o.v*.24))hop=true;
- if(pl===undefined||A.hop){if(steep){if(o.on)swap(o)}else if(!o.on&&o.tr<=0&&!(o.t<o.wait)&&A.far>.25&&C.SEC[C.secAt(o.s-2)].surface!=='steps')swap(o)}
+ if(pl===undefined||A.hop){if(steep){if(o.on)swap(o)}else if(!o.on&&o.tr<=0&&!(o.t<o.wait)&&A.far>.25&&sx>9&&C.SEC[C.secAt(o.s-2)].surface!=='steps')swap(o)}
  const wrong=o.spare&&o.tyres.tyre!==o.spare.tyre&&bestTyre(C.cond,C)===o.spare.tyre&&(C.cond!==A.cond0),pitting=(o.dirt>A.pit||o.flat||wrong)&&C.pits.some(([a,b])=>w>a-16&&w<b-10);if(pitting)td=hw-.8;
  for(const q of riders)if(q!==o&&q.s>o.s&&q.s-o.s<(q.down>0?9:2.6)&&Math.abs(q.d-td)<.6&&!pitting)td+=q.d>0?-.75:.75;td=clamp(td,-hw+.35,hw-.35);
  const lead=o.s-riders[0].s,flat=mud<.4&&p.g>-.02;const sprint=!pitting&&flat&&(o.B>55&&o.E>20&&Math.sin(o.s*.05+o.k*2)>.45||o.s>FIN-60);if(o!==riders[0])o.str=A.str*clamp(1-(lead-(A.off||0))*.0022,.94,1.12);
@@ -300,5 +315,5 @@ export function ai(C,o,riders,FIN){const{slick,bog,line,stone:cob,gripAt,LEN}=C,
 /* ---------- the field: start grid and how good everyone is ---------- */
 export const bestTyre=(c,C)=>(C?.J.sandy?{dry:'file',damp:'file',wet:'all',frozen:'file',snow:'all'}:{dry:'file',damp:'all',wet:'mud',frozen:'file',snow:'mud'})[c];
 export function field(C,riders,N,seed=1,plan=null){C.clearMarks();const R=k=>{const x=Math.sin(k*91.7+seed*13.3)*43758.5453;return x-Math.floor(x)},g=Math.min(N-1,5);let n=0;riders.forEach((o,k)=>{let slot=k===0?g:(n===g?++n:n);if(k)n++;if(plan)slot=plan.slot[k];const row=Math.floor(slot/4),col=slot%4,q=plan?plan.q[k]:k?(k-1)/Math.max(1,N-2):0,str=k?.99-.065*q:1;
- Object.assign(o,{s:C.start-.2-row*1.9,d:(col-1.5)*1.12+(row%2?.2:-.2),h:0,v:0,on:true,ph:0,whl:0,E:100,B:100,air:0,vz:0,dirt:0,pitT:0,inPit:null,swapped:0,slide:0,wash:0,rut:-1,cT:0,cP:0,cOut:0,cTape:0,lift:0,bells:0,save:0,ms:-1e9,fell:0,ft:0,skid:0,tail:0,rutT:0,xT:0,dabT:0,dabs:0,dab:0,inRut:0,atk:0,atkW:0,atkN:0,atkNew:0,surge:0,kick:0,kd:0,bal:0,bv:0,down:0,safe:0,hit:0,falls:0,wait:0,lap:0,lean:0,tr:0,slip:0,fin:0,stall:0,steer:0,eff:0,wob:0,win:0,note:0,newSec:0,t:k*7,str,
+ Object.assign(o,{s:C.start-.2-row*1.9,d:(col-1.5)*1.12+(row%2?.2:-.2),h:0,v:0,on:true,ph:0,whl:0,E:100,B:100,air:0,vz:0,dirt:0,pitT:0,inPit:null,swapped:0,slide:0,wash:0,rut:-1,cT:0,cP:0,cOut:0,cTape:0,lift:0,spring:0,offL:9,offV:0,wasOn:true,step1:0,stT:0,bells:0,save:0,ms:-1e9,fell:0,ft:0,skid:0,tail:0,rutT:0,xT:0,dabT:0,dabs:0,dab:0,inRut:0,atk:0,atkW:0,atkN:0,atkNew:0,surge:0,kick:0,kd:0,bal:0,bv:0,down:0,safe:0,hit:0,falls:0,wait:0,lap:0,lean:0,tr:0,slip:0,fin:0,stall:0,steer:0,eff:0,wob:0,win:0,note:0,newSec:0,t:k*7,str,
   saveT:0,ai:{seed,str,off:k?lerp(55,-130,q)+R(k)*20:0,wild:k?.03+.05*R(k+40):0,hop:R(k+7)<.6,pit:R(k+3)<.55?.45+.4*R(k+9):2,run:R(k+5)<.75,lane:k?(R(k+11)-.5)*2.2:0,err:k?.05+.3*R(k+17):0}});o.sec=C.secAt(o.s);o.flat=0;o.kn=0;o.kt=0;o.pitW=0;o.ai.cond0=C.cond;if(k){const b=bestTyre(C.cond,C),alt=C.cond==='damp'?(C.J.sandy?'all':'mud'):b;o.tyres=setup(R(k+21)<.7?b:'all',R(k+23)<(C.J.sandy?.8:.15)?'low':'mid');o.spare=setup(alt,'mid')}})}
