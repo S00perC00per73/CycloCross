@@ -42,9 +42,13 @@ The ground is built from real laser-survey heights and map data in Belgium.
 | Performance number on or off | View | F |
 | Pause, restart | Menu, Y | P, R |
 
+### On a phone
+
+Hold the phone sideways and tilt it to steer. Touch buttons pedal, brake, give more power, jump off and hop. If you'd rather not tilt, choose the thumb pad under Options.
+
 ## Running it yourself
 
-You need a desktop browser with WebGL 2, such as Chrome or Edge. There is no build step, but browsers won't load the game by double-clicking `index.html`. In this folder run `python3 -m http.server`, then open http://localhost:8000.
+You need a browser with WebGL 2, such as Chrome or Edge. There is no build step, but browsers won't load the game by double-clicking `index.html`. In this folder run `python3 -m http.server`, then open http://localhost:8000.
 
 ## Screenshots
 
