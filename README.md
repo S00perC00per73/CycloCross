@@ -2,7 +2,11 @@
 
 A 3D cyclo-cross racing game, seen from behind the rider. Race a full field round muddy fields, cobbled climbs, deep sand and a floodlit village, and decide at every obstacle whether to ride it or jump off and run.
 
-**Play:** https://s00perc00per73.github.io/CycloCross/
+**Play in a browser or on a phone:** https://s00perc00per73.github.io/CycloCross/
+
+**Windows PC:** [download the installer](https://github.com/S00perC00per73/CycloCross/releases/latest/download/CycloCross-Windows-Setup.exe). Windows may warn that it doesn't recognise the app, because it isn't signed. Choose **More info**, then **Run anyway**.
+
+**Steam Deck:** [download the app](https://github.com/S00perC00per73/CycloCross/releases/latest/download/CycloCross-SteamDeck.tar.gz) and follow the [installation steps](STEAMDECK.md).
 
 ![Dropping into The Pit](screenshots/the-pit.jpg)
 
