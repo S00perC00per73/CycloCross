@@ -1,6 +1,7 @@
 // Runs inside the game's page before the game, in the PC and Steam Deck app only.
 // The Deck has a touchscreen and real buttons, so tell the game there is no touch: the phone controls then stay away.
 Object.defineProperty(Navigator.prototype,'maxTouchPoints',{get:()=>0});
+const onDeck=document.currentScript.dataset.deck==='1';
 const KEY='cx-desktop-window',isFull=()=>!!document.fullscreenElement;
 async function desktopFull(want=!isFull()){
   try{if(!want)return await document.exitFullscreen();
@@ -16,7 +17,7 @@ function desktopStart(deck){
 }
 addEventListener('DOMContentLoaded',()=>{
   // on a small screen like the Deck's, fit the whole menu in one view
-  const st=document.createElement('style');st.textContent='#pan{scrollbar-width:none}@media(max-height:700px){#pan #cards{grid-template-columns:repeat(4,1fr);margin-bottom:10px}#pan #cards button{padding:5px 9px 6px}#pan>div{padding:8px 34px 6px}#pan header,#pan #bar,#pan #quick{margin-bottom:8px}#pan p{margin-bottom:8px}#pan h1{font-size:27px}}';document.head.append(st);
+  const st=document.createElement('style');st.textContent='#pan{scrollbar-width:none}@media(max-height:700px){#pan #cards{grid-template-columns:repeat(4,1fr);margin-bottom:10px}#pan #cards button{padding:5px 9px 6px}#pan>div{padding:8px 34px 6px}#pan header,#pan #bar,#pan #quick{margin-bottom:8px}#pan p{margin-bottom:8px}#pan h1{font-size:27px}}';if(onDeck)st.textContent+='.fs{display:none!important}';document.head.append(st); // a Deck is always full screen, and this leaves room for Exit game
   const b=document.createElement('button');b.type='button';b.id='exitapp';b.textContent='Exit game';
   b.style.cssText='font:600 14px/1.3 inherit;font-family:inherit;color:#eadfd6;background:none;padding:6px 0;min-height:0';
   b.onclick=()=>window.close();document.getElementById('more')?.append(b);

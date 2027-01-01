@@ -26,7 +26,7 @@ const soft=['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftsha
     if(c===list[0]){await shot('splash');say(await ev('location.href')==='game://play/','runs from its own files');say(await ev('navigator.maxTouchPoints')===0&&!await ev(`document.documentElement.classList.contains('touch')||document.body.classList.contains('touch')`),'no touch controls');
       console.log('     window',await ev('innerWidth+"x"+innerHeight+" scale "+devicePixelRatio+", full screen "+!!document.fullscreenElement'));}
     await press(0);await wait(900);if(c===list[0])await shot('menu');
-    say(await ev(`!!document.querySelector('#exitapp')?.checkVisibility()`),'menu has Exit game');
+    say(await ev(`(e=>!!e?.checkVisibility()&&e.getBoundingClientRect().bottom<=innerHeight)(document.querySelector('#exitapp'))`),'menu shows Exit game');
     await ev(`document.querySelector('#go').focus()`);await press(0);
     say(await until(`document.querySelector('#pan').hidden`,20),c+' starts from the gamepad');
     await shot(c);await ev('__b=[7];__t.R.setSize(160,100,false)'); // a tiny picture, because this draws without a graphics card

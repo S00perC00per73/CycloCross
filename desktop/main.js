@@ -14,7 +14,7 @@ async function serve(req){
   if(u.pathname==='/desktop.js')return net.fetch(pathToFileURL(path.join(__dirname,'desktop.js')).href);
   if(!f.startsWith(GAME+path.sep)||!fs.existsSync(f))return new Response('Not found',{status:404});
   if(path.basename(f)!=='index.html')return net.fetch(pathToFileURL(f).href);
-  const html=fs.readFileSync(f,'utf8').replace('<head>','<head><script src="desktop.js"></script>');
+  const html=fs.readFileSync(f,'utf8').replace('<head>',`<head><script src="desktop.js" data-deck="${deck?1:0}"></script>`);
   return new Response(html,{headers:{'content-type':'text/html; charset=utf-8','content-security-policy':"default-src 'self' 'unsafe-inline' data: blob:"}});
 }
 function open(){
