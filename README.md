@@ -1,1 +1,54 @@
 # CycloCross
+
+A 3D cyclo-cross racing game, seen from behind the rider. Race a full field round muddy fields, cobbled climbs, deep sand and a floodlit village, and decide at every obstacle whether to ride it or jump off and run.
+
+![Dropping into The Pit](screenshots/the-pit.jpg)
+
+## Courses
+
+- **The Cobbled Berg:** a cobbled climb, field bends and deep ruts
+- **Village Lights:** a night race under floodlights
+- **The Dunes:** deep sand
+- **The Citadel:** steep, muddy and full of off-cambers
+- **The Pit:** a plunge into sand
+
+The ground is built from real laser-survey heights and map data in Belgium.
+
+## Features
+
+- One energy budget for the whole race, plus a cost for each obstacle
+- Rain, frost, snow and mud, and weather that can turn mid-race
+- Ruts to balance in, which riders wear deeper lap by lap
+- A choice of tyres and pressures, and a pit bike on a different set
+- Crashes, slides, attacks, cowbells and a noisy crowd
+- Graphics that adjust to your PC, or pick a level yourself
+
+## Controls
+
+| Action | Xbox pad | Keyboard |
+| --- | --- | --- |
+| Pedal, or run | Right trigger | Up arrow |
+| Brake | Left trigger | Down arrow |
+| Steer, or balance in a rut | D-pad or left stick | Left and right arrows |
+| More power | A | Shift |
+| Attack, a short all-out burst | Tap A twice | Tap Shift twice |
+| Jump off or back on | B | Space |
+| Hop the planks, or out of a rut | X | H |
+| Look behind (hold) | RB | C |
+| Performance number on or off | View | F |
+| Pause, restart | Menu, Y | P, R |
+
+## Running it yourself
+
+You need a desktop browser with WebGL 2, such as Chrome or Edge. There is no build step, but browsers won't load the game by double-clicking `index.html`. In this folder run `python3 -m http.server`, then open http://localhost:8000.
+
+## Screenshots
+
+| | |
+| --- | --- |
+| ![The Cobbled Berg](screenshots/the-cobbled-berg.jpg) | ![The Citadel](screenshots/the-citadel.jpg) |
+| ![The Dunes](screenshots/the-dunes.jpg) | ![Village Lights](screenshots/village-lights.jpg) |
+
+## Credits
+
+Teams, riders and sponsors are made up. The game is not connected with any race or organiser. Third-party parts and their licences are in [CREDITS.md](CREDITS.md).
