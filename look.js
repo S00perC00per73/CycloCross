@@ -16,6 +16,10 @@ export function dress(g,lo){extras(g,lo);const p=g.attributes.position,c=g.attri
  const fn=new Float32Array(n*3),a=new V3,b=new V3,d=new V3,map=new Map;for(let i=0;i<n;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1).sub(a);d.fromBufferAttribute(p,i+2).sub(a);b.cross(d);for(let k=0;k<3;k++){fn.set([b.x,b.y,b.z],(i+k)*3);const q=`${Math.round(p.getX(i+k)*2e3)},${Math.round(p.getY(i+k)*2e3)},${Math.round(p.getZ(i+k)*2e3)}`;(map.get(q)??map.set(q,[]).get(q)).push(i+k)}}
  const nn=new Float32Array(n*3);for(const l of map.values())for(const i of l){a.set(fn[i*3],fn[i*3+1],fn[i*3+2]);const la=a.length()||1e-9;d.set(0,0,0);for(const j of l){b.set(fn[j*3],fn[j*3+1],fn[j*3+2]);if(a.dot(b)>.1*la*b.length())d.add(b)}d.normalize();nn.set([d.x,d.y,d.z],i*3)}
  g.setAttribute('normal',new T.BufferAttribute(nn,3));return g}
+// somebody far away: the same person in about a hundred triangles, so a packed hillside stays cheap
+export function farFan(up,turn=0){const p=[],n=[],q=[],add=(part,g,x,y,z,rz=0)=>{g=g.index?g.toNonIndexed():g;if(rz)g.rotateZ(rz);g.translate(x,y,z);const a=g.attributes.position,b=g.attributes.normal;for(let i=0;i<a.count;i++){p.push(a.getX(i),a.getY(i),a.getZ(i));n.push(b.getX(i),b.getY(i),b.getZ(i));q.push(part)}};
+ const body=new T.CylinderGeometry(.19,.235,.66,7,1,true);body.scale(1,1,.72);add(1,body,0,1.2,.07);const sh=new T.ConeGeometry(.19,.10,7,1,true);sh.scale(1.05,1,.75);add(1,sh,0,1.56,.07);for(const e of[-1,1]){const l=new T.CylinderGeometry(.095,.075,.86,4,1,true);add(3,l,e*.11,.46,.05);if(up)add(1,new T.CylinderGeometry(.045,.07,.52,4,1,true),e*.23,1.68,.1,e*-.12),add(2,new T.OctahedronGeometry(.06),e*.26,1.96,.1);else add(1,new T.CylinderGeometry(.07,.055,.5,4,1,true),e*.245,1.27,.12+turn*(e>0?.06:0),e*.14)}
+ add(0,new T.IcosahedronGeometry(.105,0),0,1.63,.17);const h=new T.ConeGeometry(.135,.22,6,1);add(6,h,0,1.775,.14);add(7,new T.OctahedronGeometry(.045),0,1.89,.14);const g=new T.BufferGeometry;g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(n,3));g.setAttribute('part',new T.Float32BufferAttribute(q,1));g.setAttribute('uv',new T.Float32BufferAttribute(new Float32Array(q.length*2),2));return g}
 export function crowdMat(wind,cheer,beer=0){const m=new T.MeshStandardMaterial({roughness:.82});m.onBeforeCompile=s=>{s.uniforms.t=wind;s.uniforms.ch=cheer;s.uniforms.br={value:beer};
  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float t,ch,br;attribute float part;varying float vPt;varying vec3 vO;flat varying vec4 vId;varying float vCy;').replace('#include <begin_vertex>',`#include <begin_vertex>
   #ifdef USE_INSTANCING
@@ -33,10 +37,12 @@ export function crowdMat(wind,cheer,beer=0){const m=new T.MeshStandardMaterial({
   transformed.y+=max(0.,sin(t*(5.+fract(ph)*2.)+ph))*(.07*step(.45,fract(ph*1.7))+.26*ch);transformed.x+=sin(t*1.7+ph)*.03*position.y;`);
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
   varying float vPt;varying vec3 vO;flat varying vec4 vId;varying float vCy;float puff,cloth;
+  // winter coats: three in four black, navy, grey or olive, the rest plain and bright
+  vec3 jack(float h){if(h<.76){h=h/.76*8.;return h<1.6?vec3(.016,.017,.020):h<3.?vec3(.016,.024,.055):h<4.?vec3(.05,.053,.057):h<5.?vec3(.045,.05,.026):h<6.?vec3(.024,.034,.045):h<7.?vec3(.085,.082,.075):vec3(.035,.028,.022);}h=(h-.76)/.24*7.;return h<1.?vec3(.42,.025,.025):h<2.?vec3(.03,.11,.40):h<3.?vec3(.44,.26,.03):h<4.?vec3(.52,.62,.05):h<5.?vec3(.42,.42,.40):h<6.?vec3(.05,.20,.16):vec3(.45,.13,.02);}
   vec3 coat(float h){h=pow(h,1.35)*16.;return h<1.?vec3(.018,.02,.024):h<2.?vec3(.020,.030,.065):h<3.?vec3(.05,.055,.06):h<4.?vec3(.022,.022,.022):h<5.?vec3(.06,.068,.036):h<6.?vec3(.028,.04,.05):h<7.?vec3(.12,.115,.10):h<8.?vec3(.13,.018,.022):h<9.?vec3(.03,.075,.15):h<10.?vec3(.20,.155,.10):h<11.?vec3(.03,.08,.06):h<12.?vec3(.34,.34,.32):h<13.?vec3(.30,.045,.03):h<14.?vec3(.33,.21,.035):h<15.?vec3(.06,.17,.30):vec3(.40,.13,.03);}`)
- .replace('#include <map_fragment>',`{float p=floor(vPt+.5);vec3 c;puff=0.;cloth=1.;vec3 j=coat(vId.x),k=coat(fract(vId.y*7.3+.11));
+ .replace('#include <map_fragment>',`{float p=floor(vPt+.5);vec3 c;puff=0.;cloth=1.;vec3 j=jack(vId.x),k=jack(fract(vId.y*7.3+.11));
   if(p<.5){c=mix(vec3(.50,.29,.20),vec3(.62,.40,.31),vId.z);if(vId.w<.10)c=vec3(.14,.07,.045);c=mix(c,vec3(.55,.20,.15),.35*smoothstep(.055,.02,abs(abs(vO.x)-.045))*smoothstep(.05,.0,abs(vO.y-1.565)));if(vId.y<.22&&vO.y<1.57)c=mix(c,vec3(.07,.045,.03),.75);cloth=0.;}
-  else if(p<1.5){c=j;float ln=step(.55,vId.y);puff=ln;if(vId.z>.62&&vO.y>1.27)c=k;if(vId.z<.12&&abs(vO.y-1.2)<.055)c=vec3(.5,.5,.48);
+  else if(p<1.5){c=j;float ln=step(.72,vId.y);puff=ln;if(vId.z>.90&&vO.y>1.27)c=k;if(vId.z<.06&&abs(vO.y-1.2)<.055)c=vec3(.5,.5,.48);
    if(vO.z>.0&&abs(vO.x)<.009)c*=.35;if(vO.y>1.44&&vId.w>.38)c=coat(fract(vId.w*5.7));if(vO.y<.93)c*=.7;}
   else if(p<2.5)c=vId.w<.45?vec3(.02):vId.w<.7?k*.7:vec3(.48,.28,.20);
   else if(p<3.5){c=vId.w<.36?vec3(.055,.085,.15):vId.w<.62?vec3(.02,.021,.024):vId.w<.76?vec3(.16,.125,.08):vId.w<.88?vec3(.085,.088,.09):vec3(.05,.055,.03);c*=.85+.3*fract(sin(floor(vO.y*220.)*7.1)*91.7)*.4;c=mix(c,vec3(.10,.075,.05),.7*smoothstep(.42,.12,vO.y));}
@@ -49,7 +55,7 @@ export function crowdMat(wind,cheer,beer=0){const m=new T.MeshStandardMaterial({
   // folds and seams keep the light out
   if(p<7.5)c*=.62+.38*smoothstep(.0,.9,vO.y);if(p>.5&&p<1.5)c*=1.-.25*smoothstep(.10,.0,abs(vO.y-.90));
   diffuseColor.rgb*=c;}`)
- .replace('#include <normal_fragment_maps>',`{float y=vO.y;if(puff>.5&&vPt>.5&&vPt<1.5){float w=cos(y*78.);normal=normalize(normal+(viewMatrix*vec4(0.,1.,0.,0.)).xyz*w*.17*(1.-smoothstep(9.,26.,length(vViewPosition))));}else if(cloth>.5){float w=sin(y*31.+vO.x*17.+vId.x*9.)*sin(vO.x*23.-y*13.);normal=normalize(normal+(viewMatrix*vec4(vO.x>0.?.6:-.6,.8,0.,0.)).xyz*w*.14);}}`)
+ .replace('#include <normal_fragment_maps>',`{float y=vO.y;if(puff>.5&&vPt>.5&&vPt<1.5){float w=cos(y*78.);normal=normalize(normal+(viewMatrix*vec4(0.,1.,0.,0.)).xyz*w*.11*(1.-smoothstep(9.,26.,length(vViewPosition))));}else if(cloth>.5){float w=sin(y*31.+vO.x*17.+vId.x*9.)*sin(vO.x*23.-y*13.);normal=normalize(normal+(viewMatrix*vec4(vO.x>0.?.6:-.6,.8,0.,0.)).xyz*w*.14);}}`)
  .replace('#include <roughnessmap_fragment>','float roughnessFactor=puff>.5?.62:cloth>.5?.9:.6;')};return m}
 /* ---------- soft dark patches on the ground, merged by stretch so they cost next to nothing ---------- */
 let bt;const blobT=()=>{if(bt)return bt;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(0,0,0,.72)');g.addColorStop(.45,'rgba(0,0,0,.38)');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return bt=new T.CanvasTexture(c)};
