@@ -15,12 +15,13 @@ A 3D cyclo-cross racing game, seen from behind the rider. Race a full field roun
 - **The Pit:** a plunge into sand
 - **The New Year's Hill:** bridges, washboard humps, planks and a long muddy hill
 - **Castle Park:** up and down a castle hillside, a cobbled yard and a long climb through the woods
+- **The Street and the Fields:** a fast, flat lap with yellow ramps, planks, earth mounds and a sprint home through the village
 
 The ground is built from real laser-survey heights and map data in Belgium.
 
 ## Features
 
-- Single races, or a championship over all seven courses
+- Single races, or a championship over all eight courses
 - One energy budget for the whole race, plus a cost for each obstacle
 - Rain, frost, snow and mud, and weather that can turn mid-race
 - Ruts to balance in, which riders wear deeper lap by lap
