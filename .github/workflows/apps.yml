@@ -59,7 +59,7 @@ jobs:
         with: { name: pictures-windows, path: "desktop/*.png" }
   release:
     needs: [deck, windows]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' || github.head_ref == 'claude/project-thread-ib9u25'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env: { GH_TOKEN: '${{ github.token }}' }
