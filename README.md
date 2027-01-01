@@ -11,6 +11,7 @@ A 3D cyclo-cross racing game, seen from behind the rider. Race a full field roun
 - **The Dunes:** deep sand
 - **The Citadel:** steep, muddy and full of off-cambers
 - **The Pit:** a plunge into sand
+- **The New Year's Hill:** bridges, washboard humps, planks and a long muddy hill
 
 The ground is built from real laser-survey heights and map data in Belgium.
 
