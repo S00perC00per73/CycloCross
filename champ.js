@@ -1,14 +1,20 @@
 // The championship: calendar, points and standings. Rules only, no graphics, so it carries over to Unity like sim.js.
-export const CALENDAR=['koppenberg','koksijde','namur','zonhoven','diegem','baal','gavere'];
+// the rounds, in the order the races are ridden in the 2026-27 season
+export const CALENDAR=['koppenberg','koksijde','gavere','namur','diegem','baal','zonhoven'];
+const BEFORE=['koppenberg','koksijde','namur','zonhoven','diegem','baal','gavere']; // the order up to version 0.39
+// a championship keeps its own order, so a new calendar never repeats or skips a course in one that has begun
+export const rounds=S=>S?.order||CALENDAR;
+// one saved before orders were kept: what has been raced stays, and the rest follows the calendar
+export const adopt=S=>{if(S&&!S.order){const d=BEFORE.slice(0,S.res.length);S.order=[...d,...CALENDAR.filter(c=>!d.includes(c))]}return S};
 // rival k (1 to 19). Made-up names. Rider 0 is the player
 export const NAMES=['You','Bartel Modderbeke','Fons Kasseyman','Gust Ploegmaere','Jelmer Slykhoven','Wannes Zandwever','Tijmen Klauterinckx','Lowie Spaeckers','Arne Bandenier','Sybren Pedaelsma','Casper Bochtstra','Florimond Vetlaers','Berend Tandwielens','Kobe Regenslager','Dries Mistgaerde','Hannes Koersmaet','Stijn Veldrydt','Jorrit Slipstra','Maarten Greppelmans','Sander Natteweyde'];
 // 20 for a win, 15 for second, 14 for third, then one fewer for each place, down to 1 for 16th
 export const points=p=>p===1?20:Math.max(0,17-p);
 const rand=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
 // res: for each round raced, the rider numbers in finishing order
-export const season=(laps,n,seed)=>({v:1,laps,n,seed,res:[]});
-export const valid=S=>!!S&&S.v===1&&(S.laps===1||S.laps===3)&&S.n>=2&&S.n<=NAMES.length&&Array.isArray(S.res)&&S.res.length<=CALENDAR.length&&S.res.every(r=>Array.isArray(r)&&r.length===S.n&&new Set(r).size===S.n&&r.every(k=>Number.isInteger(k)&&k>=0&&k<S.n));
-export const finished=S=>S.res.length>=CALENDAR.length;
+export const season=(laps,n,seed)=>({v:1,laps,n,seed,order:[...CALENDAR],res:[]});
+export const valid=S=>!!S&&S.v===1&&(S.laps===1||S.laps===3)&&S.n>=2&&S.n<=NAMES.length&&Array.isArray(S.res)&&S.res.length<=CALENDAR.length&&S.res.every(r=>Array.isArray(r)&&r.length===S.n&&new Set(r).size===S.n&&r.every(k=>Number.isInteger(k)&&k>=0&&k<S.n))&&(!S.order||Array.isArray(S.order)&&S.order.length===CALENDAR.length&&CALENDAR.every(c=>S.order.includes(c)));
+export const finished=S=>S.res.length>=rounds(S).length;
 // best first. A tie goes to the rider with more wins, then more second places and so on, then the better last race
 export function standings(S){const T=Array.from({length:S.n},(_,k)=>({k,pts:0,at:[]}));for(const r of S.res)r.forEach((k,i)=>{T[k].pts+=points(i+1);T[k].at.push(i+1)});
  const c=(a,p)=>a.at.filter(x=>x===p).length;
