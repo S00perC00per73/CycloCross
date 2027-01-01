@@ -1,7 +1,7 @@
 // The championship: calendar, points and standings. Rules only, no graphics, so it carries over to Unity like sim.js.
 // the rounds, in the order the races are ridden in the 2026-27 season
-export const CALENDAR=['koppenberg','koksijde','loenhout','zolder','gavere','namur','diegem','baal','zonhoven'];
-const BEFORE=['koppenberg','koksijde','namur','zonhoven','diegem','baal','gavere']; // the order up to version 0.39
+export const CALENDAR=['koppenberg','tabor','koksijde','loenhout','zolder','gavere','namur','diegem','baal','zonhoven','hoogerheide','hulst'];
+const BEFORE=['koppenberg','tabor','koksijde','namur','zonhoven','diegem','baal','gavere']; // the order up to version 0.39
 // a championship keeps its own order, so a new calendar never repeats or skips a course in one that has begun
 export const rounds=S=>S?.order||CALENDAR;
 // (one that has begun keeps the courses it started with). One saved before orders were kept: what has been raced stays, and the rest follows the calendar

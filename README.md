@@ -17,12 +17,15 @@ A 3D cyclo-cross racing game, seen from behind the rider. Race a full field roun
 - **Castle Park:** up and down a castle hillside, a cobbled yard and a long climb through the woods
 - **The Street and the Fields:** a fast, flat lap with yellow ramps, planks, earth mounds and a sprint home through the village
 - **The Race Track:** on and off a motor-racing circuit, with painted kerbs, a pine wood and steep hairpins
+- **The River Terraces:** three short climbs, steps, planks on a slope and long fast drops
+- **The Thirty-Six Steps:** bridges over worn fields, a slippery wood and a long flight of steps
+- **The Star Fort:** grass ramparts, scaffold bridges and muddy paths round a moat
 
-The ground is built from real laser-survey heights and map data in Belgium.
+The ground is built from real laser-survey heights and map data in Belgium, the Netherlands and the Czech Republic.
 
 ## Features
 
-- Single races, or a championship over all nine courses
+- Single races, or a championship over all twelve courses
 - One energy budget for the whole race, plus a cost for each obstacle
 - Rain, frost, snow and mud, and weather that can turn mid-race
 - Ruts to balance in, which riders wear deeper lap by lap

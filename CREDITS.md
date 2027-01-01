@@ -2,9 +2,11 @@
 
 ## Maps and ground heights
 
-- Roads, woods and buildings: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database Licence (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map data in the course files (`assets/koppenberg.json`, `namur.json`, `zonhoven.json`, `koksijde.json`, `diegem.json`, `baal.json`, `gavere.json`, `loenhout.json`, `zolder.json`) was adapted from it and is offered under the same licence.
+- Roads, woods and buildings: © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), under the [Open Database Licence (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The map data in the course files (`assets/koppenberg.json`, `namur.json`, `zonhoven.json`, `koksijde.json`, `diegem.json`, `baal.json`, `gavere.json`, `loenhout.json`, `zolder.json`, `tabor.json`, `hoogerheide.json`, `hulst.json`) was adapted from it and is offered under the same licence.
 - Ground heights in Flanders: Digitaal Hoogtemodel Vlaanderen II, source Digitaal Vlaanderen, under the Flemish free reuse licence (Modellicentie Gratis Hergebruik). Resampled and smoothed for the game.
 - Ground heights in Wallonia: [Relief de la Wallonie, Modèle Numérique de Terrain (MNT) 2021-2022](https://geodata.wallonie.be/id/a004e570-99d6-4fe5-b83d-49b774409278), © Service public de Wallonie (SPW), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Resampled and smoothed for the game.
+- Ground heights in the Netherlands: Actueel Hoogtebestand Nederland (AHN), Rijkswaterstaat, via PDOK (CC0). Resampled and smoothed for the game.
+- Ground heights in the Czech Republic: DMR 5G, © ČÚZK, 2027, under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Resampled and smoothed for the game.
 - Some ground heights: Copernicus EU-DEM, produced using Copernicus data and information funded by the European Union. Adapted for the game.
 
 ## Pictures and models
