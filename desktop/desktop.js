@@ -17,7 +17,7 @@ function desktopStart(deck){
 }
 addEventListener('DOMContentLoaded',()=>{
   // on a small screen like the Deck's, fit the whole menu in one view
-  const st=document.createElement('style');st.textContent='.paused #exitapp{display:none}#pan{scrollbar-width:none}@media(max-height:700px){#pan #cards{grid-template-columns:repeat(4,1fr);margin-bottom:10px}#pan #cards button{padding:5px 9px 6px}#pan>div{padding:8px 34px 6px}#pan header,#pan #bar,#pan #quick{margin-bottom:8px}#pan p{margin-bottom:8px}#pan h1{font-size:27px}}';if(onDeck)st.textContent+='.fs{display:none!important}';document.head.append(st); // a Deck is always full screen
+  const st=document.createElement('style');st.textContent='.paused #exitapp{display:none}#pan{scrollbar-width:none}@media(max-height:700px){#pan #cards{grid-template-columns:repeat(4,1fr);margin-bottom:10px}#pan #cards button{padding:5px 9px 6px}#pan #cards span{display:none}#pan #cards b{font-size:14px}#pan #cards small{font-size:12px}#pan>div{padding:8px 34px 6px}#pan header,#pan #bar,#pan #quick{margin-bottom:8px}#pan p{margin-bottom:8px}#pan h1{font-size:27px}}';if(onDeck)st.textContent+='.fs{display:none!important}';document.head.append(st); // a Deck is always full screen
   const b=document.createElement('button');b.type='button';b.id='exitapp';b.textContent='Exit game';
   // in the top right corner, where it stays in view whatever the size of the text
   b.style.cssText='position:absolute;right:20px;top:14px;font:600 14px/1.3 inherit;font-family:inherit;color:#eadfd6;background:#14100dcc;padding:8px 14px;min-height:0';
