@@ -28,7 +28,9 @@ export function loadCourse(J,SF,cond=J.defaultCondition||'damp'){
  for(let i=0;i<N;i++){const n=secAt((i+.5)*DS),q=SEC[n],k=sharp(q);kk[i]=-q.turn/q.length*Math.PI/180;if(k===1&&!J.terrain)bb[i]=q.g-off[n];else if(k)sg[i]=q.g;else gg[i]=q.g}
  // a mapped course has short sections of odd lengths, so count each one's exact share of the turn
  if(J.terrain){let n=0,s=0;kk.fill(0);for(let i=0;i<N;i++){const e=(i+1)*DS;while(s<e-1e-9){const q=SEC[n],u=Math.min(e,q.e);kk[i]+=-q.turn/q.length*Math.PI/180*(u-s)/DS;s=u;if(u>=q.e-1e-9&&n<nS-1)n++;else if(u>=q.e-1e-9)break}}}const kr=kk;
- kk=blur(blur(kk,6),5);gg=J.terrain?blur(blur(gg,4),3):blur(blur(gg,14),12);bb=blur(bb,3);sg=blur(sg,2);for(let i=0;i<N;i++)gg[i]+=bb[i]+sg[i];let tk=0,tg=0;for(let i=0;i<N;i++){tk+=kk[i]*DS;tg+=gg[i]}const full=Math.round(tk/(2*Math.PI))*2*Math.PI;for(let i=0;i<N;i++){kk[i]+=(full-tk)/LEN;gg[i]-=tg/N}
+ // a row of humps (course field "humps") keeps its full height: take it out before the smoothing and put it back after
+ const hm=new Float64Array(N);for(const f of J.humps||[])for(let i=0;i<N;i++){const s=(i+.5)*DS;if(s>f.start&&s<f.start+f.count*f.spacing)hm[i]=Math.PI*f.height/f.spacing*Math.sin(2*Math.PI*(s-f.start)/f.spacing)}for(let i=0;i<N;i++)gg[i]-=hm[i];
+ kk=blur(blur(kk,6),5);gg=J.terrain?blur(blur(gg,4),3):blur(blur(gg,14),12);bb=blur(bb,3);sg=blur(sg,2);for(let i=0;i<N;i++)gg[i]+=bb[i]+sg[i]+hm[i];let tk=0,tg=0;for(let i=0;i<N;i++){tk+=kk[i]*DS;tg+=gg[i]}const full=Math.round(tk/(2*Math.PI))*2*Math.PI;for(let i=0;i<N;i++){kk[i]+=(full-tk)/LEN;gg[i]-=tg/N}
  const P=[];{let x=0,y=0,z=0,h=0,b=0;for(let i=0;i<N;i++){P.push({x,y,z,h,b,g:gg[i],k:kk[i]});b+=bb[i]*DS;h+=kk[i]*DS;y+=gg[i]*DS;x+=Math.sin(h)*DS;z+=Math.cos(h)*DS}for(let i=0;i<N;i++){P[i].x-=x*i/N;P[i].z-=z*i/N;P[i].y-=y*i/N}
   // a mapped course: easing the bends pulls the lane off its true place bit by bit, so ease it back over long stretches
   if(J.terrain){const X=new Float64Array(N),Z=new Float64Array(N);let x=0,z=0,h=0;for(let i=0;i<N;i++){X[i]=x;Z[i]=z;const d=kr[i]*DS;h+=d/2;x+=Math.sin(h)*DS;z+=Math.cos(h)*DS;h+=d/2}
@@ -62,6 +64,10 @@ export function loadCourse(J,SF,cond=J.defaultCondition||'damp'){
  const hill=(x,z)=>{const u=clamp((x-x0)/CS,0,nx-1.01),v=clamp((z-z0)/CS,0,nz-1.01),i=u|0,j=v|0,s=u-i,t=v-j,c=j*nx+i;return lerp(lerp(Hy[c],Hy[c+1],s),lerp(Hy[c+nx],Hy[c+nx+1],s),t)};
  C={J,cond,clog:1,setCond,SEC,LEN,secAt,at,wrap,near,up,tr,hill,grid:{CS,x0,z0,nx,nz,Hy,ymin},P,rail};
  const half=s=>mix(s,q=>q.width/2);
+ // rows of humps (course field "rolls": pairs of section ids): how much of one this is, 0 to 1, and how far the lane stands above its own average there
+ C.ROLL=(J.rolls||[]).map(([a,b])=>({s:SEC.find(q=>q.id===a).s,e:SEC.find(q=>q.id===b).e}));
+ C.wave=s=>{s=wrap(s);let m=0;for(const r of C.ROLL)if(s>r.s&&s<r.e)m=Math.max(m,ss(0,6,Math.min(s-r.s,r.e-s)));return m};
+ C.mean=s=>{let y=0;for(let i=-10;i<=10;i+=2)y+=at(s+i).y;return y/11};
  const deck=s=>mix(s,q=>q.surface==='boards'?1:0,1.2);
  const stone=(s,d)=>mix(s+fbm(s*.7,d)*1.2,q=>q.S.stone||0,2.5)*(1-ss(half(s)-.28,half(s),Math.abs(d)+.12*vn(s*1.7,d*2)));
  const road=(s,d)=>mix(s+vn(s*.7,d),q=>q.S.road||0,2.5)*(1-ss(half(s)-.35,half(s)-.1,Math.abs(d)+.10*vn(s*1.1,d*2))),sand=s=>mix(s,q=>q.S.sand||0,5);
@@ -155,6 +161,10 @@ export function rideSpeed(C,o,s=o.s,d=o.d,spareN=0,pw=1){const K=o.kit||KIT,md=o
  const spare=v=>{let F=Math.min(330,W/Math.max(v,.9));if(F>L)F=L*.86;return F-R-R1*(dp>.01?C.sink(s,v):1)-K.drag*v*v};let a=1,b=16;if(spare(1)<=spareN){const c=o.on&&dp>.3?Math.min(o.v*.92,7):0;if(c<2.4||spare(c)<=spareN)return 0;a=c}for(let i=0;i<9;i++){const m=(a+b)/2;spare(m)>0?a=m:b=m}return a}
 // Riders are solid: each is a box LONG by WIDE. Nose to tail, the one behind is held up. Side by side, both lean off each other, smoothly
 export const LONG=1.78,WIDE=.54;
+// slipstream: tucked in close behind another rider at speed, the air in front of you is already moving. o.dr is how sheltered you are, 0 to 1.
+// It builds in about half a second and lingers a moment after you pull out, which gives a small slingshot. Nothing happens when slow or on foot
+export const DRAFT={from:5.5,full:7.5,drag:.62,save:.38,reach:6.5};
+export function drafts(riders,dt){for(const o of riders){let b=0;if(o.on&&!(o.down>0)&&!(o.pitT>0)&&o.v>DRAFT.from)for(const q of riders){const g=q.s-o.s;if(q===o||g<.9||g>DRAFT.reach||!q.on||q.down>0||q.pitT>0||q.v<DRAFT.from*.9)continue;b=Math.max(b,(1-ss(2.6,DRAFT.reach,g))*(1-ss(.4,1.05,Math.abs(q.d-o.d))))}b*=ss(DRAFT.from,DRAFT.full,o.v);o.dr=(o.dr||0)+(b-(o.dr||0))*Math.min(1,dt*(b>(o.dr||0)?3:o.v>DRAFT.from?1.1:6))}}
 export function contacts(riders,dt,C){const n=riders.length;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){const a=riders[i],b=riders[j];if(a.pitT>0||b.pitT>0)continue;const f=a.s>=b.s?a:b,r=f===a?b:a,gap=f.s-r.s;if(gap>LONG+.5)continue;const dd=f.d-r.d,w=Math.abs(dd),lie=f.down>0||r.down>0;
   // the rider behind matches the pace of the wheel in front before touching it
   if(gap>LONG*.62){if(w<WIDE*.8&&r.v>f.v){
@@ -195,8 +205,8 @@ export function step(C,o,inp,dt){
  if(o.down>0){o.down-=dt;o.v=Math.max(0,o.v-gv*(.28+.3*mu)*dt);o.run+=dt*4;if(o.down<=0){o.down=0;o.v=Math.min(o.v,.6);o.safe=o.t+2.5}}
  else if(o.on){
   if(!air){const st=sp&&sa>.35,cl=sp&&!st?clamp((g-.03)/.09):0,watts=(sp?(st?SAND_POWER:860)*(at_?ATTACK.power:1):500*pw)*K.power*tired*bon*o.str*(o.t<o.lift?1.22:1),want=Math.min(((at_?450:330)+CLIMB.push*cl)*(sp?1:pw),watts/Math.max(o.v,.9)),lim=mu*MASS*gv*(st?.98:(at_?.8:.68)+CLIMB.grip*cl);let F=want;if(want>lim){F=lim*.86;o.slip=1}
-  if(pw>.05||sp)o.E=Math.max(0,o.E-ek*dt*(sp?(at_?ATTACK.race:st?2.1:1.75):.62*pw));else o.E=Math.min(100,o.E+ek*dt*.35);
-  const res=MASS*gv*(Math.sin(Math.atan(g))+roll(o.s,o.d)*K.roll*trl*(1+.35*md)*(dp>.01?(1+(C.sink(o.s,o.v)-1)*(1-.7*o.seat))*(1+dp*(1.1*Math.abs(o.steer)*(o.rut>=0?.25:1)+.25*Math.abs(o.h))):1))+K.drag*o.v*o.v+inp.brake*MASS*gv*(mu*.7*(1-.12*(o.skid||0))+.92*down(g)/Math.hypot(1,g));o.v=Math.max(0,o.v+(F-res)/MASS*dt)}
+  if(pw>.05||sp)o.E=Math.max(0,o.E-ek*dt*(1-DRAFT.save*(o.dr||0))*(sp?(at_?ATTACK.race:st?2.1:1.75):.62*pw));else o.E=Math.min(100,o.E+ek*dt*.35);
+  const res=MASS*gv*(Math.sin(Math.atan(g))+roll(o.s,o.d)*K.roll*trl*(1+.35*md)*(dp>.01?(1+(C.sink(o.s,o.v)-1)*(1-.7*o.seat))*(1+dp*(1.1*Math.abs(o.steer)*(o.rut>=0?.25:1)+.25*Math.abs(o.h))):1))+K.drag*(1-DRAFT.drag*(o.dr||0))*o.v*o.v+inp.brake*MASS*gv*(mu*.7*(1-.12*(o.skid||0))+.92*down(g)/Math.hypot(1,g));o.v=Math.max(0,o.v+(F-res)/MASS*dt)}
   o.B=clamp(o.B+dt*(sp?(at_?-ATTACK.burst:sa>.35?-14:-13+4.5*clamp((g-.03)/.09)):pw>.1?1.2:5),0,100);
   if(o.s>C.start+8&&o.v<.75&&!o.fin&&o.tr<=0){o.stall+=dt;if(o.stall>.45){o.on=false;o.tr=.75;o.v=.6;o.stall=0;o.wait=o.t+5;o.note='Stalled! Foot down'}}else o.stall=0;
   // hopping, and hitting a plank if the wheels are too low
@@ -207,11 +217,13 @@ export function step(C,o,inp,dt){
   const go=o.fin?.55:inp.brake>.1?0:inp.pedal,fast=inp.sprint&&o.B>1&&o.E>1&&go>0,spring=o.t<(o.spring||0)&&go>0?1.5:1,max=spring*(fast?4.3:3.25*go)*(1-1.55*C.runG(o.s))*runAt(o.s)*tired*bon*o.str;
   if(go>0)o.v+=(max-o.v)*Math.min(1,dt*(spring>1&&o.v>max?.7:o.tr>0?.8:3.2));else o.v=Math.max(0,o.v-dt*(o.v*(inp.brake>.1?4:o.tr>0?.7:1.7)+.5));
   o.E=clamp(o.E+ek*dt*(go>0?-(fast?1.5:.74*go):.35),0,100);o.B=clamp(o.B+dt*(fast?-10:go>0?1:5),0,100);o.run+=dt*runRate(o.v);o.whl+=dt*o.v*.6}
- if(o.air>0){o.air+=o.vz*dt;o.vz-=gv*dt;if(o.air<=0){o.air=0;o.vz=0;o.land=1;if(o.on)knock(o,.05)}}
+ if(o.air>0){o.air+=o.vz*dt;o.vz-=gv*dt;if(o.air<=0){o.air=0;o.vz=0;o.land=1;if(o.on)knock(o,o.fl?.01:.05);o.fl=0}}
  // rattling over stones or rough ground at speed
  if(o.on&&!air&&o.v>6){o.kt=(o.kt||0)+dt*(cob(o.s,o.d)>.5?2:C.soft(o.s)>.7?.5:.25)*(o.v-6)*.25;if(o.kt>1){o.kt=0;knock(o,.008)}}
  {const w=C.wrap(o.s),n=w+o.v*dt;for(const q of C.planks)if(w+.5<q&&n+.5>=q){if(o.on&&o.air<.24&&o.v>3.4&&o.t>=(o.safe||0)){knock(o,.25);crash(o,'over',o.d>0?1:-1)}else if(o.on&&o.air<.24){o.on=false;o.tr=1.25;o.v=.5;o.air=0;o.vz=0;o.note='Clipped the plank!'}else if(!o.on)o.v*=.82}}
  stairs(C,o);
+ // over a row of humps at speed the bike goes light on each crest and floats a little
+ if(C.ROLL.length&&o.on&&!(o.air>0)&&!(o.down>0)&&o.v>5&&!(o.t<(o.popT||0))&&C.wave(o.s)>.4){const c=(C.at(o.s+1).g-C.at(o.s-1).g)/2;if(-c*o.v*o.v>.55*gv){o.vz=Math.min(1.7,.17*o.v);o.air=.001;o.popT=o.t+.8;o.fl=1}}
  // a ditch: hop it, or lose speed and risk the tyre. A bump throws you into the air
  if(C.ditches.length){const w=C.wrap(o.s);for(const q of C.ditches)if(w<q.s&&w+o.v*dt>=q.s&&o.air<.12){if(q.bump){if(o.on&&o.v>5){o.vz=Math.min(2.4,.28*o.v);o.air=.001}}else{o.v*=o.on?.74:.9;o.land=1;if(o.on)knock(o,.04)}}}
  // a dirty bike is heavier and rolls slower; ride through the pit lane on the left for a clean one
@@ -299,7 +311,9 @@ export function ai(C,o,riders,FIN){const{slick,bog,line,stone:cob,gripAt,LEN}=C,
  else if(A.hop&&C.planks.some(q=>q-w>.2&&q-w<.5+o.v*.24))hop=true;
  if(pl===undefined||A.hop){if(steep){if(o.on)swap(o)}else if(!o.on&&o.tr<=0&&!(o.t<o.wait)&&A.far>.25&&sx>9&&C.SEC[C.secAt(o.s-2)].surface!=='steps')swap(o)}
  const wrong=o.spare&&o.tyres.tyre!==o.spare.tyre&&bestTyre(C.cond,C)===o.spare.tyre&&(C.cond!==A.cond0),pitting=(o.dirt>A.pit||o.flat||wrong)&&C.pits.some(([a,b])=>w>a-16&&w<b-10);if(pitting)td=hw-.8;
- for(const q of riders)if(q!==o&&q.s>o.s&&q.s-o.s<(q.down>0?9:2.6)&&Math.abs(q.d-td)<.6&&!pitting)td+=q.d>0?-.75:.75;td=clamp(td,-hw+.35,hw-.35);
+ // on a fast stretch a rival takes the wheel in front, and only pulls out when clearly quicker
+ let wheel=null;if(o.on&&o.v>6.5&&mud<.2&&!pitting&&Math.abs(p.k)<.05&&C.deep(ahead)<.1&&C.deep(o.s+30)<.1&&!(o.rut>=0))for(const q of riders){const g=q.s-o.s;if(q!==o&&g>1.5&&g<DRAFT.reach&&q.on&&!(q.down>0)&&q.v>o.v-.25&&Math.abs(q.d-o.d)<1.6&&(!wheel||q.s<wheel.s))wheel=q}if(wheel)td=lerp(td,wheel.d,.85);
+ for(const q of riders)if(q!==o&&q!==wheel&&q.s>o.s&&q.s-o.s<(q.down>0?9:2.6)&&Math.abs(q.d-td)<.6&&!pitting)td+=q.d>0?-.75:.75;td=clamp(td,-hw+.35,hw-.35);
  const lead=o.s-riders[0].s,flat=mud<.4&&p.g>-.02;const sprint=!pitting&&flat&&(o.B>55&&o.E>20&&Math.sin(o.s*.05+o.k*2)>.45||o.s>FIN-60);if(o!==riders[0])o.str=A.str*clamp(1-(lead-(A.off||0))*.0022,.94,1.12);
  // now and then a rival gets a bend wrong
  const u=C.SEC[o.sec].z*7.13+o.k*31.7+(A.seed||0)*5.3+Math.floor(o.s/LEN)*3.7,r0=Math.sin(u*u*.317+u)*43758.5453,luck=o.k&&o.falls<2?r0-Math.floor(r0):1,safe=safeSpeed(C,o)*(luck<A.wild?1.36:.92),over=o.v-safe;
@@ -315,5 +329,5 @@ export function ai(C,o,riders,FIN){const{slick,bog,line,stone:cob,gripAt,LEN}=C,
 /* ---------- the field: start grid and how good everyone is ---------- */
 export const bestTyre=(c,C)=>(C?.J.sandy?{dry:'file',damp:'file',wet:'all',frozen:'file',snow:'all'}:{dry:'file',damp:'all',wet:'mud',frozen:'file',snow:'mud'})[c];
 export function field(C,riders,N,seed=1,plan=null){C.clearMarks();const R=k=>{const x=Math.sin(k*91.7+seed*13.3)*43758.5453;return x-Math.floor(x)},g=Math.min(N-1,5);let n=0;riders.forEach((o,k)=>{let slot=k===0?g:(n===g?++n:n);if(k)n++;if(plan)slot=plan.slot[k];const row=Math.floor(slot/4),col=slot%4,q=plan?plan.q[k]:k?(k-1)/Math.max(1,N-2):0,str=k?.99-.065*q:1;
- Object.assign(o,{s:C.start-.2-row*1.9,d:(col-1.5)*1.12+(row%2?.2:-.2),h:0,v:0,on:true,ph:0,whl:0,E:100,B:100,air:0,vz:0,dirt:0,pitT:0,inPit:null,swapped:0,slide:0,wash:0,rut:-1,cT:0,cP:0,cOut:0,cTape:0,lift:0,spring:0,offL:9,offV:0,wasOn:true,step1:0,stT:0,bells:0,save:0,ms:-1e9,fell:0,ft:0,skid:0,tail:0,rutT:0,xT:0,dabT:0,dabs:0,dab:0,inRut:0,atk:0,atkW:0,atkN:0,atkNew:0,surge:0,kick:0,kd:0,bal:0,bv:0,down:0,safe:0,hit:0,falls:0,wait:0,lap:0,lean:0,tr:0,slip:0,fin:0,stall:0,steer:0,eff:0,wob:0,win:0,note:0,newSec:0,t:k*7,str,
+ Object.assign(o,{s:C.start-.2-row*1.9,d:(col-1.5)*1.12+(row%2?.2:-.2),h:0,v:0,on:true,ph:0,whl:0,E:100,B:100,air:0,vz:0,dirt:0,pitT:0,inPit:null,swapped:0,slide:0,wash:0,rut:-1,cT:0,cP:0,cOut:0,cTape:0,lift:0,spring:0,offL:9,offV:0,wasOn:true,step1:0,stT:0,bells:0,save:0,ms:-1e9,fell:0,ft:0,skid:0,tail:0,rutT:0,xT:0,dabT:0,dabs:0,dab:0,inRut:0,atk:0,atkW:0,atkN:0,atkNew:0,surge:0,dr:0,fl:0,popT:0,kick:0,kd:0,bal:0,bv:0,down:0,safe:0,hit:0,falls:0,wait:0,lap:0,lean:0,tr:0,slip:0,fin:0,stall:0,steer:0,eff:0,wob:0,win:0,note:0,newSec:0,t:k*7,str,
   saveT:0,ai:{seed,str,off:k?lerp(55,-130,q)+R(k)*20:0,wild:k?.03+.05*R(k+40):0,hop:R(k+7)<.6,pit:R(k+3)<.55?.45+.4*R(k+9):2,run:R(k+5)<.75,lane:k?(R(k+11)-.5)*2.2:0,err:k?.05+.3*R(k+17):0}});o.sec=C.secAt(o.s);o.flat=0;o.kn=0;o.kt=0;o.pitW=0;o.ai.cond0=C.cond;if(k){const b=bestTyre(C.cond,C),alt=C.cond==='damp'?(C.J.sandy?'all':'mud'):b;o.tyres=setup(R(k+21)<.7?b:'all',R(k+23)<(C.J.sandy?.8:.15)?'low':'mid');o.spare=setup(alt,'mid')}})}

@@ -24,7 +24,7 @@ The ground is built from real laser-survey heights and map data in Belgium.
 - Rain, frost, snow and mud, and weather that can turn mid-race
 - Ruts to balance in, which riders wear deeper lap by lap
 - A choice of tyres and pressures, and a pit bike on a different set
-- Crashes, slides, attacks, cowbells and a noisy crowd
+- Slipstreaming, crashes, slides, attacks, cowbells and a noisy crowd
 - Graphics that adjust to your PC, or pick a level yourself
 
 ## Controls
