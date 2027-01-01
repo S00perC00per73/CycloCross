@@ -11,7 +11,7 @@ import{makeFilm}from'./intro.js';
 import{CALENDAR,rounds,adopt,NAMES,points,season,valid,finished,standings,lineup}from'./champ.js';
 import{phone,phoneInit,phoneSteer,labels,release,centre,full,awake,asleep}from'./phone.js';
 import{props,autumn,leafy,propsKeep}from'./props.js';
-const VERSION='0.43';  // raise this with every update
+const VERSION='0.44';  // raise this with every update
 const $=i=>document.getElementById(i),V3=T.Vector3;
 let C,SEC,LEN,at,lift,cob,mudAt,gripAt,FIN=1e9,laps=1;
 const pt=(s,d,up=0,o=new V3)=>{const p=at(s);return o.set(p.x+Math.cos(p.h)*d,p.y+lift(s,d)+up,p.z-Math.sin(p.h)*d)};

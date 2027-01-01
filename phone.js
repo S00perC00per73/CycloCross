@@ -1,7 +1,9 @@
 // playing on a phone: tilt or a thumb pad to steer, buttons under the thumbs, full screen. Nothing here knows about graphics or rules
 const $=i=>document.getElementById(i),clamp=(v,a=-1,b=1)=>Math.min(b,Math.max(a,v)),store=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch{return null}};
 export const LOCK={gentle:34,normal:26,quick:18};
-export const phone={can:navigator.maxTouchPoints>0&&matchMedia('(pointer:coarse)').matches,on:false,pedal:0,brake:0,sprint:false,look:false,steer:0,tiltOK:false,mode:store('cx-psteer')||'tilt',feel:store('cx-tilt')||'normal'};
+// phones and tablets only. A Windows PC with a touchscreen is still a PC, so touching its screen never brings up the phone controls
+const handheld=navigator.maxTouchPoints>0&&!/Windows|CrOS/.test(navigator.userAgent)&&(/Android|iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)||matchMedia('(pointer:coarse)').matches);
+export const phone={can:handheld,on:false,pedal:0,brake:0,sprint:false,look:false,steer:0,tiltOK:false,mode:store('cx-psteer')||'tilt',feel:store('cx-tilt')||'normal'};
 /* ---------- tilt: how far the right-hand edge of the screen hangs below the left, so it works held upright or nearly flat ---------- */
 let raw=0,sm=0,mid=0,seen=0,lastT=0;
 export function edgeDrop(beta,gamma,angle){const r=Math.PI/180,b=beta*r,g=gamma*r,a=angle*r,gx=Math.cos(b)*Math.sin(g),gy=-Math.sin(b);return Math.asin(clamp(Math.cos(a)*gx-Math.sin(a)*gy))/r}
@@ -29,13 +31,13 @@ phone.pad=0;
 /** right is plus, already without the dead zone */
 export const phoneSteer=()=>!phone.on?0:tilting()?tiltSteer(sm-mid,phone.feel):phone.pad;
 export const release=()=>{own.clear();pid=null;phone.pad=0;if($('tk'))$('tk').style.transform='';sync()};
-function wakeUp(){if(!phone.on){phone.on=true;document.body.classList.add('touch');ui();phone.changed?.()}}
+function wakeUp(){if(phone.can&&!phone.on){phone.on=true;document.body.classList.add('touch');ui();phone.changed?.()}}
 export function asleep(){if(phone.on&&!phone.can){phone.on=false;document.body.classList.remove('touch');ui()}}
 function ui(){document.body.classList.toggle('pad2',phone.on&&!tilting());$('tn').textContent=!phone.on||phone.mode!=='tilt'||phone.tiltOK?'':'Tilt is not available on this page, so steer with the pad on the left. Tilt works from the public link, opened in the phone\'s own browser.';for(const b of document.querySelectorAll('.fs'))b.hidden=!canFull();for(const b of document.querySelectorAll('.fs span'))b.textContent=isFull()?'Leave full screen':'Full screen'}
 /** what the two small buttons say just now */
 let said='';export function labels(o){const s=JSON.stringify(o);if(s===said)return;said=s;$('tj').querySelector('span').textContent=o.on?'Jump off':'Jump on';$('tj').classList.toggle('go',!!o.time);$('th').hidden=!o.hop;$('tw').querySelector('span').textContent=o.atk?'Attack!':o.on?'More power':'Run faster';$('tw').classList.toggle('at',!!o.atk);$('tw').classList.toggle('rdy',!!o.ready);$('tp').querySelector('span').textContent=o.on?'Pedal':'Run'}
 export function phoneInit(doPress,doTap){press=doPress;tap=doTap;const t=$('touch');t.addEventListener('touchstart',down,{passive:false});t.addEventListener('touchmove',move,{passive:false});for(const k of['touchend','touchcancel'])t.addEventListener(k,up);t.addEventListener('contextmenu',e=>e.preventDefault());
  // any touch anywhere turns the phone controls on; a tap is also what lets the page ask for the tilt sensor
- addEventListener('touchend',()=>{wakeUp();askTilt()},{passive:true});if(phone.can)wakeUp();
+ addEventListener('touchend',()=>{if(!phone.can)return;wakeUp();askTilt()},{passive:true});if(phone.can)wakeUp();
  for(const b of document.querySelectorAll('.fs'))b.onclick=()=>full();for(const k of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(k,ui);
  $('ps').value=phone.mode;$('pt').value=phone.feel;$('ps').onchange=e=>{phone.mode=e.target.value;store('cx-psteer',phone.mode);ui()};$('pt').onchange=e=>{phone.feel=e.target.value;store('cx-tilt',phone.feel)};ui()}
