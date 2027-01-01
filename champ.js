@@ -1,5 +1,5 @@
 // The championship: calendar, points and standings. Rules only, no graphics, so it carries over to Unity like sim.js.
-export const CALENDAR=['koppenberg','koksijde','namur','zonhoven','diegem','baal'];
+export const CALENDAR=['koppenberg','koksijde','namur','zonhoven','diegem','baal','gavere'];
 // rival k (1 to 19). Made-up names. Rider 0 is the player
 export const NAMES=['You','Bartel Modderbeke','Fons Kasseyman','Gust Ploegmaere','Jelmer Slykhoven','Wannes Zandwever','Tijmen Klauterinckx','Lowie Spaeckers','Arne Bandenier','Sybren Pedaelsma','Casper Bochtstra','Florimond Vetlaers','Berend Tandwielens','Kobe Regenslager','Dries Mistgaerde','Hannes Koersmaet','Stijn Veldrydt','Jorrit Slipstra','Maarten Greppelmans','Sander Natteweyde'];
 // 20 for a win, 15 for second, 14 for third, then one fewer for each place, down to 1 for 16th
