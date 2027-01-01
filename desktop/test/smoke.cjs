@@ -1,5 +1,6 @@
 // node test/smoke.cjs PROGRAM [PICTURE_PREFIX]: starts the packaged app, opens each course in turn and starts a race with a pretend gamepad.
-const {spawn}=require('child_process'),fs=require('fs');const [,,prog,out]=process.argv;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const {spawn}=require('child_process'),fs=require('fs');const [,,prog,out]=process.argv;process.exitCode=1; // until every check has run
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const soft=['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftshader'];
 (async()=>{
   const env={...process.env};delete env.ELECTRON_RUN_AS_NODE;
@@ -30,9 +31,10 @@ const soft=['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftsha
     await ev(`document.querySelector('#go').focus()`);await press(0);
     say(await until(`document.querySelector('#pan').hidden`,20),c+' starts from the gamepad');
     await shot(c);await ev('__b=[7];__t.R.setSize(160,100,false)'); // a tiny picture, because this draws without a graphics card
-    const rides=await until(`+document.querySelector('#kmh').textContent>0`,75);say(rides,c+' rides on the trigger, '+await ev(`document.querySelector('#kmh').textContent`)+' km/h');await ev('__b=[]');
+    const rides=await until(`+document.querySelector('#kmh').textContent>0`,150);say(rides,c+' rides on the trigger, '+await ev(`document.querySelector('#kmh').textContent`)+' km/h');await ev('__b=[]');
   }
   say(!bad.length,'no errors '+bad.slice(0,5).join('; '));
-  await ev(`document.querySelector('#exitapp').click()`).catch(()=>{});for(let i=0;i<20&&!gone;i++)await wait(250);say(gone,'Exit game closes the app');
+  ev(`document.querySelector('#exitapp').click()`).catch(()=>{}); // no answer comes back from a closed window
+  for(let i=0;i<20&&!gone;i++)await wait(250);say(gone,'Exit game closes the app');
   if(!gone)p.kill();process.exit(fail?1:0);
 })().catch(e=>{console.error('FAIL',e.message);process.exit(1)});

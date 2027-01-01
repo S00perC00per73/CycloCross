@@ -30,7 +30,7 @@ You do this once. It takes place in Desktop Mode, and then the game sits in your
 | Performance number on or off | View |
 | Pause, restart | Menu, Y |
 
-To leave, choose **Exit game** at the bottom of the menu.
+To leave, choose **Exit game** at the top right of the menu.
 
 ## Update
 

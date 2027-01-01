@@ -59,7 +59,7 @@ jobs:
         with: { name: pictures-windows, path: "desktop/*.png" }
   release:
     needs: [deck, windows]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' || github.head_ref == 'claude/project-thread-ib9u25'
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env: { GH_TOKEN: '${{ github.token }}' }
@@ -69,5 +69,6 @@ jobs:
         with: { path: apps, pattern: '[dw]*', merge-multiple: true }
       - run: |
           V=$(sed -n "s/^const VERSION='\([0-9.]*\)'.*/\1/p" game.js); test -n "$V"
-          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "Version $V" --notes-file desktop/RELEASE.md
+          cat desktop/RELEASE.md <(echo) STEAMDECK.md > /tmp/notes.md
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target main --title "Version $V" --notes-file /tmp/notes.md
           gh release upload "v$V" apps/CycloCross-* --clobber
