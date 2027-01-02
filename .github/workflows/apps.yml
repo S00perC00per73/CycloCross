@@ -1,0 +1,74 @@
+name: PC and Steam Deck apps
+# A new version number in game.js on main becomes a new release with both apps, so they always match the browser game.
+on:
+  push:
+    branches: [main]
+    paths: ['*.js', 'index.html', 'assets/**', 'desktop/**', '.github/workflows/apps.yml']
+  pull_request:
+    paths: ['desktop/**', '.github/workflows/apps.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: apps-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  deck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: desktop } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run deck
+      - name: Start it and ride
+        env: { SteamDeck: '1' }
+        run: |
+          mkdir -p /tmp/try && tar -xzf dist/CycloCross-SteamDeck.tar.gz -C /tmp/try
+          xvfb-run -a -s "-screen 0 1280x800x24" node test/smoke.cjs /tmp/try/CycloCross/CycloCross /tmp/try/deck
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: deck, path: "desktop/dist/CycloCross-SteamDeck.tar.gz", compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures-deck, path: "/tmp/try/*.png" }
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: { run: { working-directory: desktop, shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+      - run: npm run windows
+      - name: Install it
+        shell: pwsh
+        run: |
+          Start-Process dist\CycloCross-Windows-Setup.exe -ArgumentList '/S' -Wait
+          Get-Item "$env:LOCALAPPDATA\Programs\cyclocross\CycloCross.exe"
+      - name: Start it and ride
+        run: node test/smoke.cjs "$LOCALAPPDATA/Programs/cyclocross/CycloCross.exe" windows
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: windows, path: "desktop/dist/CycloCross-Windows-Setup.exe", compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: pictures-windows, path: "desktop/*.png" }
+  release:
+    needs: [deck, windows]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { path: apps, pattern: '[dw]*', merge-multiple: true }
+      - run: |
+          V=$(sed -n "s/^const VERSION='\([0-9.]*\)'.*/\1/p" game.js); test -n "$V"
+          cat desktop/RELEASE.md <(echo) STEAMDECK.md > /tmp/notes.md
+          gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target main --title "Version $V" --notes-file /tmp/notes.md
+          gh release upload "v$V" apps/CycloCross-* --clobber

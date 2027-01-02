@@ -1,0 +1,6 @@
+#!/bin/bash
+# Starts CycloCross on a Steam Deck or another Linux PC. This is the file to add to Steam.
+# Steam runs games in a container of its own, where Chromium's sandbox cannot start, so it is switched off.
+# The app only ever opens the game files in this folder, never a website.
+cd "$(dirname "$(readlink -f "$0")")" || exit 1
+exec ./cyclocross-bin --no-sandbox --ozone-platform=x11 "$@"
