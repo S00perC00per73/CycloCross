@@ -23,11 +23,16 @@ const soft=['--use-angle=swiftshader','--use-gl=angle','--enable-unsafe-swiftsha
   for(const c of list){
     await ev(`localStorage.setItem('cx-course','${c}');localStorage.setItem('cx-intro','1');localStorage.setItem('cx-gfx','0');localStorage.setItem('cx-mode','free')`);
     await cmd('Page.reload');await wait(1500);
-    say(await until(`!document.querySelector('#go').disabled&&!document.querySelector('#sg').hidden`,90),c+' loads, '+await ev(`document.querySelector('#ver').textContent`));
+    say(await until(`!document.querySelector('#sg').hidden`,90),c+' loads, '+await ev(`document.querySelector('#ver').textContent`));
     if(c===list[0]){await shot('splash');say(await ev('location.href')==='game://play/','runs from its own files');say(await ev('navigator.maxTouchPoints')===0&&!await ev(`document.documentElement.classList.contains('touch')||document.body.classList.contains('touch')`),'no touch controls');
       console.log('     window',await ev('innerWidth+"x"+innerHeight+" scale "+devicePixelRatio+", full screen "+!!document.fullscreenElement'));}
-    await press(0);await wait(900);if(c===list[0])await shot('menu');
+    const menu=`!document.querySelector('#pan').hidden&&!document.querySelector('#go').disabled&&document.body.classList.contains('inm')`,film=`document.body.classList.contains('film')`;
+    await press(0);await wait(900);
+    if(await ev(film)){say(true,'the film plays after the splash');if(c===list[0])await shot('film');await press(0);say(await until('!('+film+')',40),'A skips the film')} // since 0.48 on every start
+    say(await until(menu,90),'the menu opens');
+    if(c===list[0])await shot('menu');
     say(await ev(`(e=>!!e?.checkVisibility()&&e.getBoundingClientRect().bottom<=innerHeight)(document.querySelector('#exitapp'))`),'menu shows Exit game');
+    if(await ev(`!!document.querySelector('#alt')&&document.querySelector('#md').value==='champ'`)){await ev(`document.querySelector('#alt').click()`);say(await until(menu+`&&document.querySelector('#md').value==='free'`,90),'free play opens from the championship');if(c===list[0])await shot('free')}
     await ev(`document.querySelector('#go').focus()`);await press(0);
     say(await until(`document.querySelector('#pan').hidden`,20),c+' starts from the gamepad');
     await shot(c);await ev('__b=[7];__t.R.setSize(160,100,false)'); // a tiny picture, because this draws without a graphics card
