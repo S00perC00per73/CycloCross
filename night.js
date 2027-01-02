@@ -17,7 +17,7 @@ const canvas=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.heig
 /* ---------- lamps ---------- */
 const WARM=[1.25,.86,.48],COOL=[1.05,1.08,1.1];
 export function makeLights({C,pt,W}){const L=[],add=(s,d,h,R,I,col,kind)=>{const p=pt(s,d,0);if(C.near(p.x,p.z,null,0)<1.6)return;L.push({x:p.x,y:p.y,z:p.z,h,R,I,col,kind,s,d,a:C.at(s).h})};
- let next=0,k=0;for(let s=0;s<C.LEN;s+=1){if(s<next)continue;const q=C.SEC[C.secAt(s)],l=C.light(s),hw=C.half(s),sd=k%2?1:-1;
+ let next=0,k=0;for(let s=0;s<C.LEN;s+=1){if(s<next)continue;const q=C.SEC[C.secAt(s)],l=C.light(s),hw=C.half(s),cl=q.crowdL===0,cr=q.crowdR===0;if(cl&&cr)continue;const sd=cl?-1:cr?1:k%2?1:-1;/* never between two legs of a hairpin */
   if(C.pitZone(s,2)&&sd>0){k++;continue}
   if(C.deck(s)>.1&&q.grade!==0){s+=1;continue}
   if(q.houses==='tight'){add(s,sd*(hw+.42),4.2,12,.75,WARM,'wall');next=s+23}
