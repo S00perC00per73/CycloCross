@@ -16,7 +16,7 @@ export function loadCourse(J,SF,cond=J.defaultCondition||'damp'){
  {let z=0,f=0;SEC.forEach((q,i)=>{if(i&&q.name!==SEC[i-1].name){z++;f=i}q.z=z;q.zs=SEC[f].s});for(let i=nS-1;i>=0;i--)SEC[i].ze=i<nS-1&&SEC[i+1].z===SEC[i].z?SEC[i+1].ze:SEC[i].e;for(const q of SEC)q.nx=SEC[(SEC.findLastIndex(x=>x.z===q.z)+1)%nS].name}
  // weather: dry, damp, wet, frozen or snow. Changes grip, drag, running speed and how fast the bike clogs up
  const setCond=c=>{for(const q of SEC){const f=SF.surfaces[q.surface]||SF.surfaces.grass;Object.assign(q.S,{grip:f.grip[c],firm:f.firmGrip[c],roll:f.drag[c],run:f.runSpeed[c]})}if(C)Object.assign(C,{cond:c,clog:{dry:.35,damp:1,wet:1.35,frozen:.25,snow:.7}[c]})};let C=null;setCond(cond);
- const wrap=s=>((s%LEN)+LEN)%LEN,IDX=new Uint8Array(Math.ceil(LEN)+1);{let i=0;for(let m=0;m<IDX.length;m++){while(i<nS-1&&m>=SEC[i].e)i++;IDX[m]=i}}
+ const wrap=s=>((s%LEN)+LEN)%LEN,IDX=new Uint16Array(Math.ceil(LEN)+1)/* more than 256 sections on most courses: a byte here made the far end of the lap ten times slower */;{let i=0;for(let m=0;m<IDX.length;m++){while(i<nS-1&&m>=SEC[i].e)i++;IDX[m]=i}}
  const secAt=s=>{s=wrap(s);let i=IDX[s|0];while(i<nS-1&&s>=SEC[i+1].s)i++;return i};
  // smooth any per-section number across the joins, r metres either side
  const mix=(s,f,r=9)=>{s=wrap(s);const i=secAt(s),q=SEC[i];let v=f(q);const R=Math.min(r,q.length/2);if(q.e-s<R)v=lerp(v,f(SEC[(i+1)%nS]),.5*ss(q.e-R,q.e,s));else if(s-q.s<R)v=lerp(f(SEC[(i+nS-1)%nS]),v,.5+.5*ss(q.s,q.s+R,s));return v};

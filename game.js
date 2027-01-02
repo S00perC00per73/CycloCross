@@ -11,7 +11,7 @@ import{makeFilm}from'./intro.js';
 import{CALENDAR,rounds,adopt,NAMES,points,season,valid,finished,standings,lineup}from'./champ.js';
 import{phone,phoneInit,phoneSteer,labels,release,centre,full,awake,asleep}from'./phone.js';
 import{props,autumn,leafy,propsKeep}from'./props.js';
-const VERSION='0.49';  // raise this with every update
+const VERSION='0.50';  // raise this with every update
 const $=i=>document.getElementById(i),V3=T.Vector3;
 let C,SEC,LEN,at,lift,cob,mudAt,gripAt,FIN=1e9,laps=1;
 const pt=(s,d,up=0,o=new V3)=>{const p=at(s);return o.set(p.x+Math.cos(p.h)*d,p.y+lift(s,d)+up,p.z-Math.sin(p.h)*d)};
@@ -507,7 +507,7 @@ function perfSet(v){PF.on=v;try{localStorage.setItem('cx-perf',v?'1':'0')}catch{
 function perf(d){if(d>.5||d<=0)return;PF.n++;PF.t+=d;PF.h.push(d);if(PF.t<.5)return;const f=PF.n/PF.t;PF.n=PF.t=0;let s=0,i=PF.h.length;while(i>0&&s<4)s+=PF.h[--i];PF.h.splice(0,i);const low=1/[...PF.h].sort((a,b)=>b-a)[Math.floor(PF.h.length*.01)];if(PF.gn){PF.gpu=PF.g/PF.gn;PF.g=PF.gn=0}
  if(PF.on)$('perf').innerHTML=`<b>${Math.round(f)}</b> fps, lowest ${Math.round(low)}<br>${pick==='auto'?'Auto, now '+Q[ql].n:Q[ql].n+', fixed'}, ${R.domElement.width} x ${R.domElement.height}${PF.gpu?`<br>${PF.gpu.toFixed(1)} ms graphics work a frame`:''}`}
 function render(){let q=null;if(TQ&&PF.on&&state==='race'&&PF.q.length<4){q=GL.createQuery();GL.beginQuery(TQ.TIME_ELAPSED_EXT,q)}if(Q[ql].post)(post??=makePost(R)).render(sc,cam);else{post?.off();R.render(sc,cam)}if(q){GL.endQuery(TQ.TIME_ELAPSED_EXT);PF.q.push(q)}while(PF.q.length&&GL.getQueryParameter(PF.q[0],GL.QUERY_RESULT_AVAILABLE)){const x=PF.q.shift();if(!GL.getParameter(TQ.GPU_DISJOINT_EXT)){PF.g+=GL.getQueryParameter(x,GL.QUERY_RESULT)/1e6;PF.gn++}GL.deleteQuery(x)}}
-function measure(d){if(d>.5)return;pT+=d;pn++;if(pT<2)return;fps=pn/pT;pn=pT=0;if(pick!=='auto')return;if(fps<48){good=0;if(scale>.8&&ql<2){scale=.8;setQ(ql)}else if(ql>0){cap=ql-1;scale=1;setQ(ql-1)}else if(scale>.55){scale-=.12;setQ(0)}}else if(fps>56){if(++good>=4){good=0;if(scale<1){}else if(ql<cap&&ql<Math.min(4,guess+2))setQ(ql+1)}}else good=0}
+function measure(d){if(d>.5)return;pT+=d;pn++;/* a sudden big drop is acted on at once */if(pT<2&&!(pT>1&&pn>7&&pn/pT<30))return;fps=pn/pT;pn=pT=0;if(pick!=='auto')return;if(fps<48){good=0;if(scale>.8&&ql<2){scale=.8;setQ(ql)}else if(ql>0){cap=ql-1;scale=1;setQ(ql-1)}else if(scale>.55){scale-=.12;setQ(0)}}else if(fps>56){if(++good>=4){good=0;if(scale<1){}else if(ql<cap&&ql<Math.min(4,guess+2))setQ(ql+1)}}else good=0}
 function gfxUI(){const e=$('gfx');e.value=pick;e.options[0].textContent=`Auto (${Q[ql].n} now)`;$('fps').textContent=fps?`${Math.round(fps)} frames a second`:''}
 function frame(now){requestAnimationFrame(frame);const dt=Math.max(0,Math.min(.05,(now-last)/1000||.016));last=now;const inp=read();hopQ=Math.max(0,hopQ-dt);atkQ=Math.max(0,atkQ-dt);noT=Math.max(0,noT-dt);
  if(state==='race'||state==='over'){wind.value+=dt;acc+=dt*pace;while(acc>=1/120){tick(1/120,inp);acc-=1/120}if(noteT>0&&(noteT-=dt)<=0)$('msg').textContent='';
