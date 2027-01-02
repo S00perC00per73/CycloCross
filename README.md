@@ -30,6 +30,7 @@ The ground is built from real laser-survey heights and map data in Belgium, the 
 ## Features
 
 - Single races, or a championship over all twelve courses
+- Create your own rider: face, hair, glasses, helmet and more
 - One energy budget for the whole race, plus a cost for each obstacle
 - Rain, frost, snow and mud, and weather that can turn mid-race
 - Ruts to balance in, which riders wear deeper lap by lap
