@@ -11,7 +11,7 @@ import{makeFilm}from'./intro.js';
 import{CALENDAR,rounds,adopt,NAMES,points,season,valid,finished,standings,lineup}from'./champ.js';
 import{phone,phoneInit,phoneSteer,labels,release,centre,full,awake,asleep}from'./phone.js';
 import{props,autumn,leafy,propsKeep}from'./props.js';
-const VERSION='0.48';  // raise this with every update
+const VERSION='0.49';  // raise this with every update
 const $=i=>document.getElementById(i),V3=T.Vector3;
 let C,SEC,LEN,at,lift,cob,mudAt,gripAt,FIN=1e9,laps=1;
 const pt=(s,d,up=0,o=new V3)=>{const p=at(s);return o.set(p.x+Math.cos(p.h)*d,p.y+lift(s,d)+up,p.z-Math.sin(p.h)*d)};
@@ -284,14 +284,16 @@ function plant(o,e){BI??=Object.fromEntries(M.rider.bones.map((n,i)=>[n,i]));con
 let BI;const UP=['spine05','spine04','spine03','spine02','spine01','neck01','neck02','neck03','head'],hq=new T.Quaternion,he=new T.Euler,hA=new V3,hB=new V3,hD=new V3,ref=new V3,jp=(o,i,v)=>v.set(...M.rider.heads[i]).applyQuaternion(o.bones[i].quaternion).add(o.bones[i].position),jset=(o,i,v,q)=>{const b=o.bones[i];b.quaternion.premultiply(q);b.position.copy(v).sub(hv.set(...M.rider.heads[i]).applyQuaternion(b.quaternion))};
 // and when the bars turn, the hands go with them, the elbows follow and the shoulders open into the bend
 const hT=new T.Quaternion,hO=new V3;
-function heave(o,e,bar){BI??=Object.fromEntries(M.rider.bones.map((n,i)=>[n,i]));const st=Math.sin(o.ph),nod=Math.abs(Math.cos(o.ph)),arm=['L','R'].map(k=>{const u=BI['upperarm01.'+k],l=BI['lowerarm01.'+k],w=BI['wrist.'+k];return{u,l,w,S:jp(o,u,new V3),E:jp(o,l,new V3),W:jp(o,w,new V3)}});hT.setFromAxisAngle(o.sa,bar);hO.set(...M.steerO);
- const base=jp(o,BI.spine05,new V3),mid=arm[0].S.clone().add(arm[1].S).multiplyScalar(.5);let prev=base.clone(),was=base.clone();const lean=k=>he.set((.15+.05*nod)*e*k,(.10*st*e+.30*bar)*k,.13*st*e*k);
- UP.forEach((n,j)=>{const i=BI[n],k=Math.min(1,(j+1)/5),p0=jp(o,i,hA).clone();hq.setFromEuler(lean(j?Math.min(1,j/5):0));const p1=j?p0.clone().sub(was).applyQuaternion(hq).add(prev):p0.clone();hq.setFromEuler(lean(k));if(n==='head')hq.multiply(qa.setFromEuler(he.set(.16*e+.10*nod*e,.25*bar,-.10*st*e)));jset(o,i,p1,hq);was=p0;prev=p1});
+function heave(o,e,bar,r=0,tl=0){BI??=Object.fromEntries(M.rider.bones.map((n,i)=>[n,i]));const st=Math.sin(o.ph),nod=Math.abs(Math.cos(o.ph)),arm=['L','R'].map(k=>{const u=BI['upperarm01.'+k],l=BI['lowerarm01.'+k],w=BI['wrist.'+k];return{u,l,w,S:jp(o,u,new V3),E:jp(o,l,new V3),W:jp(o,w,new V3)}});hT.setFromAxisAngle(o.sa,bar);hO.set(...M.steerO);
+ const hx=-tl*.11*r/* the hips slide across the saddle, off the side you tip to */,base=jp(o,BI.spine05,new V3),mid=arm[0].S.clone().add(arm[1].S).multiplyScalar(.5);let prev=base.clone(),was=base.clone();prev.x+=hx;if(hx)jset(o,BI.root,jp(o,BI.root,hA).setX(hA.x+hx).clone(),I_);const lean=k=>he.set(((.15+.05*nod)*e*(1-.45*r)-.07*r)*k,(.10*st*e*(1-.4*r)+.30*bar)*k,(.13*st*e*(1-.55*r)+tl)*k);
+ UP.forEach((n,j)=>{const i=BI[n],k=Math.min(1,(j+1)/5),p0=jp(o,i,hA).clone();hq.setFromEuler(lean(j?Math.min(1,j/5):0));const p1=j?p0.clone().sub(was).applyQuaternion(hq).add(prev):p0.clone().setX(p0.x+hx);hq.setFromEuler(lean(k));if(n==='head')hq.multiply(qa.setFromEuler(he.set((.16*e+.10*nod*e)*(1-r)-.10*r,.25*bar,-.10*st*e-tl*.25)));jset(o,i,p1,hq);was=p0;prev=p1});
  hq.setFromEuler(lean(1));for(const a of arm){const W0=a.W.clone();a.W.sub(hO).applyQuaternion(hT).add(hO);
-  const S1=a.S.clone().sub(base).applyQuaternion(hq).add(base);
+  const S1=a.S.clone().sub(base).applyQuaternion(hq).add(base);S1.x+=hx;
   const la=a.S.distanceTo(a.E),lb=a.E.distanceTo(W0),D=hD.copy(a.W).sub(S1),d=Math.min(D.length(),(la+lb)*.998);D.normalize();const x=(la*la-lb*lb+d*d)/(2*d),h=Math.sqrt(Math.max(0,la*la-x*x)),side=Math.sign(a.S.x-mid.x);
-  ref.copy(a.E).sub(a.S).normalize();ref.x+=side*.5*e;ref.addScaledVector(D,-ref.dot(D)).normalize();const E1=S1.clone().addScaledVector(D,x).addScaledVector(ref,h);
+  ref.copy(a.E).sub(a.S).normalize();ref.x+=side*Math.max(.5*e,.55*r);ref.addScaledVector(D,-ref.dot(D)).normalize();const E1=S1.clone().addScaledVector(D,x).addScaledVector(ref,h);
   hq.setFromUnitVectors(hA.copy(a.E).sub(a.S).normalize(),hB.copy(E1).sub(S1).normalize());jset(o,a.u,S1,hq);hq.setFromUnitVectors(hA.copy(W0).sub(a.E).normalize(),hB.copy(a.W).sub(E1).normalize());jset(o,a.l,E1,hq);jset(o,a.w,a.W,hT);hq.setFromEuler(lean(1))}
+ // knees apart, and the one on the high side swings out as a counterweight
+ if(r>.02)for(const k of['L','R']){const sd=k==='L'?1:-1,w=r*(1-Math.min(1,o.w['dab'+k]))*(.07+.75*Math.max(0,-tl*sd));const u=BI['upperleg01.'+k],l=BI['lowerleg01.'+k],f=BI['foot.'+k],H=jp(o,u,new V3),K=jp(o,l,new V3),F=jp(o,f,new V3);limb(o,u,l,H,K,F,H.clone().setX(H.x+hx),F,new V3(sd*w,0,0))}
 }
 // how far the front wheel turns: slowly, it follows how tight you are really turning, drawn a little larger than life; at speed it only hints
 const barFor=o=>{const a=o.steer*lerp(.92,.44,ss(2,8.5,o.v)),b=o.steer*turnRate(o,o.grip||.5)/Math.max(o.v,2)*4.6*(1-ss(5,9,o.v));return Math.abs(b)>Math.abs(a)?b:a};
@@ -306,12 +308,12 @@ function animate(o,dt){
  const[dg,dsd]=danger(o),wn=o.warn=(o.warn||0)+(dg-(o.warn||0))*Math.min(1,dt*12);o.wt=(o.wt||0)+dt*pace;{const f=o.on&&!o.mv?ss(.38,.85,wn):0;o.w.dabL=dsd>0?f*1.6:0;o.w.dabR=dsd<0?f*1.6:0}
  const rp=o.run/6.2832,shake=o.on?wn*wn*Math.sin(o.wt*41)*.30+wn*Math.sin(o.wt*17)*.06:0;
  o.bones.forEach((b,i)=>{let w=0;qs.set(0,0,0,1);ps.set(0,0,0);for(const k in o.w){const x=o.w[k];if(x<.004)continue;samp(CL[k],i,k=='run'?rp:cad);if(w===0){qs.copy(qa);ps.copy(pa);w=x}else{w+=x;if(qs.dot(qa)<0)qa.set(-qa.x,-qa.y,-qa.z,-qa.w);qs.slerp(qa,x/w);ps.lerp(pa,x/w)}}if(mk>0){samp1(CL[o.mv.k],i,mu_);if(qs.dot(qa)<0)qa.set(-qa.x,-qa.y,-qa.z,-qa.w);qs.slerp(qa,mk);ps.lerp(pa,mk)}hv.set(...M.rider.heads[i]).applyQuaternion(qs);b.quaternion.copy(qs);b.position.copy(ps).sub(hv)});
- const ef=o.on&&!o.mv&&!(o.down>0)?(o.seat||0)*o.w.ride*(1+.4*(o.surge||0)):0,su=o.on&&!o.mv&&!(o.down>0)?(o.surge||0)*(1-(o.seat||0)):0,up=o.on&&!o.mv&&!(o.down>0)?o.w.stand/Math.max(1,o.w.stand+o.w.ride):0;
+ const ef=o.on&&!o.mv&&!(o.down>0)?(o.sit||0)*o.w.ride*(1+.4*(o.surge||0)):0,su=o.on&&!o.mv&&!(o.down>0)?(o.surge||0)*(1-(o.sit||0)):0,up=o.on&&!o.mv&&!(o.down>0)?o.w.stand/Math.max(1,o.w.stand+o.w.ride):0;
  // slow to a walk and the steps shorten; stop, and both feet are on the ground
  const still=(1-ss(.1,lerp(1.9,.75,ss(.06,.3,Math.abs(o.gr||0))),o.v))*o.w.run*(1-mk);if(still>.02&&!(o.down>0))plant(o,still);
  // the bars: a big turn at walking pace, a small one at speed where the lean does the work. Rivals follow the bend, so theirs comes from the bend itself
  const grab=o.on&&!o.mv&&!(o.down>0),tb=!grab?0:(barFor(o)*(o.rut>=0?.45:1)+(helped(o)?at(o.s).k*lerp(4.4,1.3,ss(2,8.5,o.v))*(o===me&&!o.fin?RACE.assist:1):0));
- o.bar=(o.bar||0)+(clamp(tb,-.9,.9)-(o.bar||0))*Math.min(1,dt*(grab?13:18));const bar=clamp(o.bar+(o.rut>=0?shake-o.bal*.16+(o.bv||0)*.07+o.wob*.2:o.wob*.12+shake),-.95,.95);if(grab&&(ef>.02||Math.abs(bar)>.012&&!o.lo))heave(o,ef,bar*(1-o.w.cheer));
+ o.bar=(o.bar||0)+(clamp(tb,-.9,.9)-(o.bar||0))*Math.min(1,dt*(grab?13:18));/* balancing in a rut: the bike tips, the shoulders stay level above it and swing to the far side as you push back */const inR=grab&&o.rut>=0;o.rb=(o.rb||0)+((inR?1:0)-(o.rb||0))*Math.min(1,dt*(inR?5:4));{const b=inR?clamp(o.bal*.84+(o.bv||0)*.09-o.steer*.12,-.72,.72):0;o.tl=(o.tl||0)+(b-(o.tl||0))*Math.min(1,dt*11)}const bar=clamp(o.bar+(o.rut>=0?shake-o.bal*.16+(o.bv||0)*.07+o.wob*.2:o.wob*.12+shake),-.95,.95);if(grab&&(ef>.02||(Math.abs(bar)>.012||o.rb>.02)&&!o.lo))heave(o,ef,bar*(1-o.w.cheer),o.rb*(1-up)*(1-o.w.cheer),o.tl*(1-up));
  const c=o.w.run;samp(CL.carry,0,rp);o.bike.quaternion.identity().slerp(qa,ss(.05,.95,c));o.bike.position.set(0,0,0).lerp(pa,ss(.05,.95,c));if(o.mv){samp1(CL[o.mv.k+'B'],0,mu_);o.bike.quaternion.slerp(qa,mk);o.bike.position.lerp(pa,mk)}const thr=lie*(1-c);if(thr>0){o.bike.position.z+=(o.kind==='over'?-1.05:.45)*thr;o.bike.position.y+=.05*thr;o.bike.rotateY(thr*(o.kind==='over'?.9:.35)*o.side)}
  o.cr.rotation.x=o.ph;o.ped.forEach(p=>p.rotation.x=-o.ph);o.rw.rotation.x=o.rwhl||0;o.fw.rotation.x=o.whl;o.fork.quaternion.setFromAxisAngle(o.sa,bar);
  // standing on the pedals: the bike rocks away from the pushing leg, the hips ride up and down over it, the trunk stays steadier. Lower and wilder in an attack, taller on a climb
