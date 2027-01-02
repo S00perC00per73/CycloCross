@@ -23,10 +23,10 @@ export function makeFilm(g){
  function cut(n){shot=n;t=0;const S=SHOTS[n];g.weather(S.cond);S.set();g.riders.forEach(o=>{o.sl=0;o.dent=null});me=g.riders[0];const wm=S.warm??.5;for(let x=0;x<wm;x+=1/60){tick(1/120);tick(1/120);for(const o of g.riders)g.animate(o,1/60)}for(const o of g.riders)g.animate(o,1/60);g.fill();
   const e=$('cap');e.className=S.big?'big':'';e.innerHTML=`<b>${S.cap}</b>${S.sub?`<span>${S.sub}</span>`:''}`;void e.offsetWidth;e.classList.add('on');S.start?.()}
  return{SHOTS,cut,get shot(){return shot},get t(){return t},get back(){return shot<0?60:SHOTS[shot].back||0},
-  title(){shot=-1;T=t=0;fade=1;ended=0;document.body.className='film';$('cap').className='big on';$('cap').innerHTML='<b>Cyclo-cross</b><span><kbd class=g>A</kbd> or <kbd>Enter</kbd> to begin</span>';$('skip').hidden=true;g.weather('damp');g.field(12);me=g.riders[0]},
-  play(){fade=1;ended=0;T=0;document.body.className='film';$('skip').hidden=false;cut(0)},
+  title(){shot=-1;T=t=0;fade=1;ended=0;document.body.classList.add('film');$('cap').className='big on';$('cap').innerHTML='<b>Cyclo-cross</b><span><kbd class=g>A</kbd> or <kbd>Enter</kbd> to begin</span>';$('skip').hidden=true;g.weather('damp');g.field(12);me=g.riders[0]},
+  play(){fade=1;ended=0;T=0;document.body.classList.add('film');$('skip').hidden=false;cut(0)},
   end(){ended=1},
-  stop(){document.body.className='';$('cap').className='';$('dark').style.opacity=0},
+  stop(){document.body.classList.remove('film');$('cap').className='';$('dark').style.opacity=0},
   // one picture's worth of time. Returns true once the film is over
   step(dt){T+=dt;if(shot<0){fade=Math.max(0,fade-dt*1.2);$('dark').style.opacity=fade;return false}
    const S=SHOTS[shot],k=(S.slow?.()??1)*1.2;t+=dt;let n=Math.max(1,Math.round(dt*k*120));for(let i=0;i<n;i++)tick(dt*k/n);this.k=k;
